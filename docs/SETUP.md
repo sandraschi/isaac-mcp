@@ -30,13 +30,13 @@ The server auto-detects Isaac Sim's Python interpreter from common install locat
 ### Option 2: pip install (if supported)
 
 ```bash
-uv pip install isaacsim[all,extscache]==5.1.0 --extra-index-url https://pypi.nvidia.com
+uv pip install isaacsim[all,extscache]==6.3.0.0 --extra-index-url https://pypi.nvidia.com --prerelease=allow --index-strategy unsafe-best-match
 ```
 
-Create a Python 3.11 virtualenv and install from the NVIDIA index:
+Create a Python 3.12 virtualenv and install from the NVIDIA index:
 ```bash
-uv venv .venv-isaac311
-uv pip install isaacsim[all,extscache]==5.1.0 --extra-index-url https://pypi.nvidia.com
+uv venv .venv-isaac312 --python 3.12
+uv pip install --python .venv-isaac312 isaacsim[all,extscache]==6.3.0.0 --extra-index-url https://pypi.nvidia.com --prerelease=allow --index-strategy unsafe-best-match
 ```
 
 ## Configuration
@@ -82,32 +82,32 @@ ruff check src/ web_sota/backend/
 
 ### "Isaac Sim Python not found"
 
-**Cause:** Auto-detection failed or Isaac Sim not installed.  
+**Cause:** Auto-detection failed or Isaac Sim not installed.
 **Fix:** Set `ISAAC_SIM_PATH` or `ISAAC_PYTHON` to the correct install path. Verify: `python.bat -c "import omni.isaac.core; print('ok')"`
 
 ### "No GPU found" / no GPUs in sim_status
 
-**Cause:** `nvidia-smi` not available or no NVIDIA GPU.  
+**Cause:** `nvidia-smi` not available or no NVIDIA GPU.
 **Fix:** Isaac Sim requires an NVIDIA RTX GPU. Run `nvidia-smi` to verify driver installation.
 
 ### Isaac Sim startup takes >10 minutes
 
-**Cause:** First launch pulls extensions from the NVIDIA index.  
+**Cause:** First launch pulls extensions from the NVIDIA index.
 **Fix:** This is normal for the first run. Subsequent launches are faster. Use `get_state` to poll for readiness.
 
 ### "Runner exited immediately" on start_sim
 
-**Cause:** Missing scene file, Python dependency issue, or GPU incompatibility.  
+**Cause:** Missing scene file, Python dependency issue, or GPU incompatibility.
 **Fix:** Check `jobs/<job_id>/runner.log` for the full error traceback.
 
 ### USD file not found
 
-**Cause:** The URI path doesn't exist or the depot hasn't been populated.  
+**Cause:** The URI path doesn't exist or the depot hasn't been populated.
 **Fix:** Use `load_scene` with a valid URL or local path. Verify with `list_scenes`.
 
 ### Port 11048/11049 already in use
 
-**Cause:** Another process is bound.  
+**Cause:** Another process is bound.
 **Fix:**
 ```powershell
 Get-NetTCPConnection -LocalPort 11048 | ForEach { Stop-Process $_.OwningProcess -Force }
@@ -115,10 +115,10 @@ Get-NetTCPConnection -LocalPort 11048 | ForEach { Stop-Process $_.OwningProcess 
 
 ### Out of GPU memory
 
-**Cause:** Isaac Sim consumes VRAM per instance.  
+**Cause:** Isaac Sim consumes VRAM per instance.
 **Fix:** Close other GPU applications. Use `start_sim(headless=True)` to reduce memory usage.
 
 ### apply_control has no effect
 
-**Cause:** Actuator names in the ctrl dict don't match the USD robot definition.  
+**Cause:** Actuator names in the ctrl dict don't match the USD robot definition.
 **Fix:** Use `get_state` first to see the available joint/actuator names.

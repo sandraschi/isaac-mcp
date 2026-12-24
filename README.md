@@ -13,12 +13,12 @@ isaac-mcp bridges NVIDIA Isaac Sim and Isaac Lab with the MCP ecosystem. Load US
 Built for high-throughput training and evaluation workflows: isaac-mcp can serve as the simulator backend for reinforcement learning rollouts (ros-mcp reward feedback), domain-randomized scene generation, and parallel GPU-accelerated policy evaluation.
 
 > **Honest status (2026-12-24): under reconstruction.** The paragraphs above describe the
-> goal, not what works today. No simulation is proven to run on the current Isaac Sim
-> (6.3) yet, models cannot be placed on a stage, and the Active Inference tool is a
-> standalone demo that is not connected to the simulator. What does work and is tested:
-> the scene depot, job bookkeeping, the URDF to USD converter, and the GPU kicker-outer
-> (see who holds the graphics card and make room for Isaac). Tools that are not finished
-> say `not_implemented` instead of pretending. Plan and progress:
+> goal, not all of it works today. **Proven on a real RTX 4090 with Isaac Sim 6.3**
+> (`tests/test_live_isaac.py`): headless physics, the saschibot and Nori A3 twins standing
+> and following joint position targets, the URDF to USD converter, and a clean stop that
+> frees the card. The GPU kicker-outer is tested against stand-ins only. **Not there yet:**
+> placing models on a stage, cameras and sensors, training, and a live view in the webapp.
+> Tools that are not finished say `not_implemented` instead of pretending. Plan and progress:
 > [docs/superpowers/specs/2026-12-24-isaac-workbench-design.md](docs/superpowers/specs/2026-12-24-isaac-workbench-design.md).
 
 ## Table of Contents
@@ -53,8 +53,8 @@ uv run python -m isaac_mcp
 | 3 | `spawn_model` | Stage a model file beside a depot scene. Does NOT place it on the stage yet (`on_stage: false`) |
 | 4 | `start_sim` | Start Isaac Sim on a depot scene (GUI or headless). Refuses with `gpu_busy` when the card is too full, and until NVIDIA's license is accepted |
 | 5 | `stop_sim` | Stop physics stepping |
-| 6 | `get_state` | Read rigid body states, joint states, contact tensors |
-| 7 | `apply_control` | Apply joint efforts, position targets, or PD control |
+| 6 | `get_state` | Read joint positions and velocities, body poses, and whether the job is still live |
+| 7 | `apply_control` | Send joint position targets (radians, metres). Rejects unknown joints and dead jobs |
 | 8 | `list_scenes` | List all USD scenes in the depot |
 | 9 | `list_jobs` | List active and completed simulation jobs |
 | 10 | `agentic_sim_workflow` | Multi-step Isaac workflow via LLM sampling |
@@ -130,7 +130,7 @@ Copy `.env.example` to `.env`:
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `ISAAC_SIM_PATH` | `C:/Program Files/NVIDIA/Isaac Sim` | Isaac Sim install root (auto-detected) |
-| `ISAAC_PYTHON` | auto (`.venv-isaac311` first) | Isaac Sim Python 3.11 interpreter |
+| `ISAAC_PYTHON` | auto (`.venv-isaac312` first) | Isaac Sim Python 3.12 interpreter |
 | `ISAAC_MCP_SCENES_DIR` | `./scenes/` | USD scene depot |
 | `ISAAC_MCP_JOBS_DIR` | `./jobs/` | Sim job state/control dirs |
 

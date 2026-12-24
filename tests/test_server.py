@@ -320,3 +320,50 @@ class TestNoFakeSuccess:
         assert res["success"] is False
         assert res["error_type"] == "license_not_accepted"
         assert not any(srv.JOBS_DIR.iterdir()), "no job may be created"
+
+
+class TestControlIsHonest:
+    """apply_control used to answer "applied" for dead jobs and joints that do not exist."""
+
+    @pytest.fixture
+    def job(self, empty_depot):
+        import json
+
+        import isaac_mcp.server as srv
+
+        job_dir = srv.JOBS_DIR / "job12345"
+        job_dir.mkdir()
+        (job_dir / "metadata.json").write_text(json.dumps({"actuator_names": ["elbow", "wrist"]}))
+        (job_dir / "state.json").write_text(json.dumps({"time": 1.0}))
+        return job_dir
+
+    def test_known_joints_are_sent(self, job):
+        import json
+
+        from isaac_mcp.server import apply_control
+
+        res = apply_control(job.name, {"elbow": 0.5})
+        assert res["success"] is True and res["sent"] == {"elbow": 0.5}
+        assert json.loads((job / "control.json").read_text()) == {"elbow": 0.5}
+
+    def test_unknown_joint_sends_nothing(self, job):
+        from isaac_mcp.server import apply_control
+
+        res = apply_control(job.name, {"elbow": 0.5, "tail": 1.0})
+        assert res["success"] is False and res["unknown_joints"] == ["tail"]
+        assert not (job / "control.json").exists()
+
+    def test_dead_job_is_reported_as_dead(self, job):
+        import os
+        import time
+
+        from isaac_mcp.server import apply_control, get_state, stop_sim
+
+        old = time.time() - 60
+        os.utime(job / "state.json", (old, old))
+        assert apply_control(job.name, {"elbow": 0.5})["success"] is False
+        state = get_state(job.name)
+        assert state["live"] is False and "NOT running" in state["message"]
+        stopped = stop_sim(job.name)
+        assert stopped["stopped"] is True and stopped["completed"] is False
+        assert "was not running" in stopped["message"]

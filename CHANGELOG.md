@@ -1,5 +1,34 @@
 # Changelog
 
+## [Unreleased] - 2026-12-24 (rebuild, slice 1b: first proven simulation on Isaac Sim 6.3)
+
+### Added
+- tests/test_live_isaac.py: real headless runs through the tools (opt-in, `ISAAC_LIVE=1`).
+- tests/test_twins.py: twins and converter output are compared with the URDF in CI.
+- scenes/drop_test.usda, a robot-free physics check.
+- `get_state` has body poses, the commanded targets, and `live` with the state's age.
+
+### Fixed
+- Reading a running job's state could crash the simulation on Windows (the dashboard's
+  polling was enough). The runner now retries, and skips a write if it must.
+- Isaac hung after finishing and kept its GPU memory. It now exits for certain.
+- `stop_sim` killed the process at once and always claimed success. It now lets Isaac
+  finish, forces it only after 30 s, reports which it was, and works after a server restart.
+- Robot motors did nothing: the twins named their drives X, Y and Z, which PhysX ignores.
+- Joint axes with a minus sign were reversed (Nori's wrist rolls, one finger of each
+  saschibot gripper).
+- 15 Nori frames without a mass in the URDF weighed an invented 0.25 kg each.
+- Overlapping proxy boxes shoved the arms to their limits: self-collision is off in the
+  twins and converted robots. Limbs can therefore pass through each other.
+- `convert_urdf_to_usd` dropped joint limits, effort and motors, so results were rag dolls.
+- `apply_control` answered "applied" for dead jobs and made-up joints. It now refuses, and
+  otherwise says `sent`. Other joints keep their target instead of sagging per command.
+- Install instructions said Isaac Sim 5.1; they now say 6.3 on Python 3.12.
+
+### Our own numbers, not the robots'
+- Lift drives are 20000 N/m and 2000 Ns/m with 150 N, because the URDF values cannot carry
+  the arms (saschibot 100 N, Nori 1 N). Joint drive gains are ours too: URDF has none.
+
 ## [Unreleased] - 2026-12-24 (rebuild, slice 1: truth pass and GPU kicker-outer)
 
 Plan and progress: docs/superpowers/specs/2026-12-24-isaac-workbench-design.md
@@ -44,8 +73,6 @@ Plan and progress: docs/superpowers/specs/2026-12-24-isaac-workbench-design.md
   evaluation, calling no model.
 
 ### Not done yet (honest)
-- No simulation has been proven to run on Isaac Sim 6.3 yet.
-- The saschibot and Nori A3 twin drives are still unverified.
 - Placing models on a stage, live session control and everything else in the design
   doc's later phases.
 

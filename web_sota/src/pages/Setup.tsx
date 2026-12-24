@@ -199,7 +199,7 @@ export default function Setup() {
             ) : (
               <div className="text-sm text-slate-300 space-y-2">
                 <p>
-                  Not found. Install Isaac Sim 5.x (free NVIDIA account), then
+                  Not found. Install Isaac Sim 6.x (free NVIDIA account), then
                   point the server at it:
                 </p>
                 <p>
@@ -219,7 +219,7 @@ export default function Setup() {
                 <p>
                   Pip alternative: Python 3.11 venv +{" "}
                   <code className="text-xs bg-slate-900 px-1 rounded">
-                    pip install "isaacsim[all,extscache]==5.1.0"
+                    pip install "isaacsim[all,extscache]==6.3.0.0"
                     --extra-index-url https://pypi.nvidia.com
                   </code>
                 </p>
@@ -256,7 +256,7 @@ export default function Setup() {
                 <code className="text-xs bg-slate-900 px-1 rounded">
                   ISAAC_PYTHON
                 </code>{" "}
-                to the Isaac Sim Python 3.11 binary and Re-check.
+                to the Isaac Sim Python 3.12 binary and Re-check.
               </p>
             )}
           </div>

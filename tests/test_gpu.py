@@ -205,3 +205,9 @@ def test_gpu_tools_shape(card):
     assert status["success"] is True and "NOT enough" in status["message"]
     freed = free_gpu(unload_models=True, need_mib=8000)
     assert freed["success"] is True and "Enough" in freed["message"]
+
+
+def test_isaac_started_before_a_server_restart_is_still_ours():
+    command = r"C:\py\python.exe D:\x\src\isaac_mcp\_sim_runner.py --job-id abc"
+    holder = gpu.describe(_raw(70, "python.exe", 5000, command), own=set())
+    assert holder["kind"] == "isaac" and holder["can_end"] is False

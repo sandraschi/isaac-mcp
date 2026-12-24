@@ -34,7 +34,7 @@ LLM-assisted control and diagnosis. Served via `GET /api/skills`.
 ### Lifecycle and control (mutating)
 
 - `start_sim(scene_name, headless=True)` — launches the Isaac interpreter
-  (`ISAAC_PYTHON` -> `.venv-isaac311` -> bundle `python.bat`) running
+  (`ISAAC_PYTHON` -> `.venv-isaac312` -> bundle `python.bat`) running
   `_sim_runner.py`. Returns `job_id`. First launch pulls Omniverse
   extensions (10+ min); `scene_loaded=false` with a poll note is normal.
 - `stop_sim(job_id)` — touches `stop.signal`, terminates the runner,
@@ -90,7 +90,7 @@ analyze_sim_logs(job_id)                        # error.txt + runner.log tail
 ## Configuration
 
 Copy `.env.example` to `.env`: `ISAAC_SIM_PATH`, optional `ISAAC_PYTHON`
-(Python 3.11 for Isaac Sim 5.x: `pip install "isaacsim[all,extscache]==5.1.0"
+(Python 3.12 for Isaac Sim 6.x: `pip install "isaacsim[all,extscache]==6.3.0.0"
 --extra-index-url https://pypi.nvidia.com`), `ISAAC_MCP_SCENES_DIR`,
 `ISAAC_MCP_JOBS_DIR`. Backend `:11049`, frontend `:11048` (fleet registry).
 

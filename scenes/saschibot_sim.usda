@@ -31,9 +31,12 @@ def Xform "World"
     }
 
     def Xform "Saschibot" (
-        prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+        prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysxArticulationAPI"]
     )
     {
+        # The collision boxes are rough proxies that overlap at rest. With
+        # self-collision on they shove the arms to their limits.
+        bool physxArticulation:enabledSelfCollisions = false
         def Xform "base_link" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
@@ -942,7 +945,7 @@ def Xform "World"
         def Scope "Joints"
         {
         def PhysicsRevoluteJoint "wheel_L_spin" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/base_link>
@@ -952,14 +955,14 @@ def Xform "World"
             point3f physics:localPos1 = (0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
             uniform token physics:axis = "Y"
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 35.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 35.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "wheel_R_spin" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/base_link>
@@ -969,10 +972,10 @@ def Xform "World"
             point3f physics:localPos1 = (0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
             uniform token physics:axis = "Y"
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 35.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 35.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "caster_0_fixed"
@@ -1026,7 +1029,7 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "lift_stage2" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage1>
@@ -1038,14 +1041,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.3500
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 150.00
-            float drive:Z:physics:stiffness = 2000.0
-            float drive:Z:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 20000.0
+            float drive:linear:physics:damping = 2000.0
         }
 
         def PhysicsPrismaticJoint "lift_stage3" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage1>
@@ -1057,10 +1060,10 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.7000
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 150.00
-            float drive:Z:physics:stiffness = 2000.0
-            float drive:Z:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 20000.0
+            float drive:linear:physics:damping = 2000.0
         }
 
         def PhysicsFixedJoint "head_fixed"
@@ -1084,7 +1087,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_shoulder_pan" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage3>
@@ -1096,14 +1099,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -148.97
             float physics:upperLimit = 148.97
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 100.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_shoulder_lift" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_shoulder_pan_link>
@@ -1115,14 +1118,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 100.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_elbow" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_shoulder_lift_link>
@@ -1134,14 +1137,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -126.05
             float physics:upperLimit = 126.05
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 100.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_wrist_pitch" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_elbow_link>
@@ -1153,14 +1156,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 100.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_wrist_roll" (
-            prepend apiSchemas = ["PhysicsDriveAPI:X"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_wrist_pitch_link>
@@ -1172,14 +1175,14 @@ def Xform "World"
             uniform token physics:axis = "X"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:X:physics:type = "force"
-            float drive:X:physics:maxForce = 100.00
-            float drive:X:physics:stiffness = 80.0
-            float drive:X:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_flange" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_wrist_roll_link>
@@ -1191,10 +1194,10 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 100.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "left_palm_fixed"
@@ -1208,26 +1211,26 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "left_finger_l" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_palm>
             rel physics:body1 = </World/Saschibot/left_finger_l>
             point3f physics:localPos0 = (0.00000, 0.04200, -0.03000)
-            quatf physics:localRot0 = (1.00000, 0.00000, 0.00000, 0.00000)
+            quatf physics:localRot0 = (0.00000, 0.00000, 0.00000, 1.00000)
             point3f physics:localPos1 = (0, 0, 0)
-            quatf physics:localRot1 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (0.00000, 0.00000, 0.00000, 1.00000)
             uniform token physics:axis = "Y"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.0420
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 150.00
-            float drive:Y:physics:stiffness = 2000.0
-            float drive:Y:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 2000.0
+            float drive:linear:physics:damping = 120.0
         }
 
         def PhysicsPrismaticJoint "left_finger_r" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_palm>
@@ -1239,14 +1242,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.0420
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 150.00
-            float drive:Y:physics:stiffness = 2000.0
-            float drive:Y:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 2000.0
+            float drive:linear:physics:damping = 120.0
         }
 
         def PhysicsRevoluteJoint "right_shoulder_pan" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage3>
@@ -1258,14 +1261,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -148.97
             float physics:upperLimit = 148.97
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 100.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_shoulder_lift" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_shoulder_pan_link>
@@ -1277,14 +1280,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 100.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_elbow" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_shoulder_lift_link>
@@ -1296,14 +1299,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -126.05
             float physics:upperLimit = 126.05
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 100.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_wrist_pitch" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_elbow_link>
@@ -1315,14 +1318,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 100.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_wrist_roll" (
-            prepend apiSchemas = ["PhysicsDriveAPI:X"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_wrist_pitch_link>
@@ -1334,14 +1337,14 @@ def Xform "World"
             uniform token physics:axis = "X"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:X:physics:type = "force"
-            float drive:X:physics:maxForce = 100.00
-            float drive:X:physics:stiffness = 80.0
-            float drive:X:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_flange" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_wrist_roll_link>
@@ -1353,10 +1356,10 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -85.94
             float physics:upperLimit = 85.94
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 100.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 100.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "right_palm_fixed"
@@ -1370,26 +1373,26 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "right_finger_l" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_palm>
             rel physics:body1 = </World/Saschibot/right_finger_l>
             point3f physics:localPos0 = (0.00000, 0.04200, -0.03000)
-            quatf physics:localRot0 = (1.00000, 0.00000, 0.00000, 0.00000)
+            quatf physics:localRot0 = (0.00000, 0.00000, 0.00000, 1.00000)
             point3f physics:localPos1 = (0, 0, 0)
-            quatf physics:localRot1 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (0.00000, 0.00000, 0.00000, 1.00000)
             uniform token physics:axis = "Y"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.0420
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 150.00
-            float drive:Y:physics:stiffness = 2000.0
-            float drive:Y:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 2000.0
+            float drive:linear:physics:damping = 120.0
         }
 
         def PhysicsPrismaticJoint "right_finger_r" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_palm>
@@ -1401,10 +1404,10 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.0420
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 150.00
-            float drive:Y:physics:stiffness = 2000.0
-            float drive:Y:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 2000.0
+            float drive:linear:physics:damping = 120.0
         }
 
         }

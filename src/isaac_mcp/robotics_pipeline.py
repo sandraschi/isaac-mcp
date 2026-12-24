@@ -156,6 +156,33 @@ def _matrix_to_quat_wxyz(rot: np.ndarray) -> tuple[float, float, float, float]:
     return (float(w / norm), float(x / norm), float(y / norm), float(z / norm))
 
 
+def _axis_quat_wxyz(axis: list[float]) -> tuple[float, float, float, float]:
+    """Rotation that takes +X onto a joint axis, whatever its direction or sign."""
+    v = np.array(axis, dtype=float)
+    norm = float(np.linalg.norm(v))
+    if norm < 1e-9:
+        return (1.0, 0.0, 0.0, 0.0)
+    v /= norm
+    if v[0] < -0.999999:
+        return (0.0, 0.0, 0.0, 1.0)
+    q = np.array([1.0 + v[0], 0.0, -v[2], v[1]])
+    q /= np.linalg.norm(q)
+    return (float(q[0]), float(q[1]), float(q[2]), float(q[3]))
+
+
+def _quat_mul(
+    a: tuple[float, float, float, float], b: tuple[float, float, float, float]
+) -> tuple[float, float, float, float]:
+    aw, ax, ay, az = a
+    bw, bx, by, bz = b
+    return (
+        aw * bw - ax * bx - ay * by - az * bz,
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+    )
+
+
 def convert_urdf_to_usda(
     urdf_path: str | Path, scene_name: str, scenes_dir: Path
 ) -> dict[str, Any]:
@@ -238,9 +265,11 @@ def convert_urdf_to_usda(
         "}",
         "",
         f'def Xform "{robot_name}" (',
-        '    prepend apiSchemas = ["PhysicsArticulationRootAPI"]',
+        '    prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysxArticulationAPI"]',
         ")",
         "{",
+        "    # Proxy boxes overlap at rest; self-collision would shove the links apart.",
+        "    bool physxArticulation:enabledSelfCollisions = false",
         '    def Scope "Links"',
         "    {",
     ]
@@ -250,7 +279,8 @@ def convert_urdf_to_usda(
         l_pos = world_pos[lname]
         l_quat = _matrix_to_quat_wxyz(world_rot[lname])
 
-        mass_val = 0.25
+        # Links without a mass in the URDF are frames and markers: close to weightless.
+        mass_val = 0.001
         inert_el = link_el.find("inertial")
         if inert_el is not None:
             m_el = inert_el.find("mass")
@@ -258,7 +288,7 @@ def convert_urdf_to_usda(
                 try:
                     mass_val = max(float(m_el.attrib["value"]), 0.001)
                 except ValueError:
-                    mass_val = 0.25
+                    mass_val = 0.001
 
         lines.extend(
             [
@@ -342,13 +372,14 @@ def convert_urdf_to_usda(
                 rpy = [float(v) for v in orig_el.attrib["rpy"].split()]
         j_quat = _matrix_to_quat_wxyz(_rpy_to_matrix(rpy[0], rpy[1], rpy[2]))
 
-        axis_token = "Z"
+        # URDF: the default axis is X. The joint always turns about its own X here, and
+        # both joint frames are rotated so that X lies on the URDF axis, sign included.
         axis_el = j_el.find("axis")
+        axis = [1.0, 0.0, 0.0]
         if axis_el is not None and "xyz" in axis_el.attrib:
-            ax = [abs(float(v)) for v in axis_el.attrib["xyz"].split()]
-            if len(ax) == 3:
-                max_i = int(np.argmax(ax))
-                axis_token = ["X", "Y", "Z"][max_i]
+            axis = [float(v) for v in axis_el.attrib["xyz"].split()]
+        a_quat = _axis_quat_wxyz(axis) if jtype != "fixed" else (1.0, 0.0, 0.0, 0.0)
+        j_quat = _quat_mul(j_quat, a_quat)
 
         if jtype in ("revolute", "continuous"):
             usd_joint = "PhysicsRevoluteJoint"
@@ -379,11 +410,32 @@ def convert_urdf_to_usda(
                 f"            point3f physics:localPos0 = ({xyz[0]:.5f}, {xyz[1]:.5f}, {xyz[2]:.5f})",
                 "            point3f physics:localPos1 = (0, 0, 0)",
                 f"            quatf physics:localRot0 = ({j_quat[0]:.5f}, {j_quat[1]:.5f}, {j_quat[2]:.5f}, {j_quat[3]:.5f})",
-                "            quatf physics:localRot1 = (1, 0, 0, 0)",
+                f"            quatf physics:localRot1 = ({a_quat[0]:.5f}, {a_quat[1]:.5f}, {a_quat[2]:.5f}, {a_quat[3]:.5f})",
             ]
         )
         if usd_joint in ("PhysicsRevoluteJoint", "PhysicsPrismaticJoint"):
-            lines.append(f'            uniform token physics:axis = "{axis_token}"')
+            lines.append('            uniform token physics:axis = "X"')
+            angular = usd_joint == "PhysicsRevoluteJoint"
+            limit_el = j_el.find("limit")
+            limit = limit_el.attrib if limit_el is not None else {}
+            if jtype != "continuous" and "lower" in limit and "upper" in limit:
+                scale = math.degrees(1.0) if angular else 1.0
+                lines.append(
+                    f"            float physics:lowerLimit = {float(limit['lower']) * scale:.4f}"
+                )
+                lines.append(
+                    f"            float physics:upperLimit = {float(limit['upper']) * scale:.4f}"
+                )
+            # URDF has no motor gains, so these are ours: stiff enough to hold a pose, with
+            # the URDF effort as the ceiling. Without a drive the robot is a rag doll.
+            drive = "angular" if angular else "linear"
+            stiffness, damping = (80.0, 4.0) if angular else (20000.0, 2000.0)
+            effort = float(limit.get("effort", 0) or 0)
+            lines.append(f'            uniform token drive:{drive}:physics:type = "force"')
+            if effort > 0:
+                lines.append(f"            float drive:{drive}:physics:maxForce = {effort:.3f}")
+            lines.append(f"            float drive:{drive}:physics:stiffness = {stiffness}")
+            lines.append(f"            float drive:{drive}:physics:damping = {damping}")
         lines.append("        }")
         joint_count += 1
 

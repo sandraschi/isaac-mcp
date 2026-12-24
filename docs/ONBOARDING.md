@@ -5,7 +5,7 @@ Get from zero to a running GPU simulation in ~20 minutes (plus Isaac download).
 ## What you need
 
 - **Isaac Sim** (the wrappee): either a binary install (2023.1+) or pip
-  (`isaacsim[all,extscache]==5.1.0` on **Python 3.11**). This is a separate
+  (`isaacsim[all,extscache]==6.3.0.0` on **Python 3.12**). This is a separate
   NVIDIA download — isaac-mcp does not bundle it.
 - **NVIDIA GPU**: 8 GB+ VRAM (RTX 3060+), driver 580.65.06+.
 - **Ollama** (optional, for AI tools): `ollama pull llama3.2:3b`.
@@ -26,7 +26,7 @@ Get from zero to a running GPU simulation in ~20 minutes (plus Isaac download).
 
 - First sim launch pulls ~2 GB of Omniverse extensions (10+ min, one time).
   `scene_loaded: false` with a poll note is expected — wait, don't retry-loop.
-- Isaac Sim uses **its own Python** (`python.sh`/`python.bat` or `.venv-isaac311`),
+- Isaac Sim uses **its own Python** (`python.sh`/`python.bat` or `.venv-isaac312`),
   never the server venv. `ModuleNotFoundError: isaacsim` always means the wrong
   interpreter.
 - No GPU on this machine? The server, dashboard, depot, and all REST still work;

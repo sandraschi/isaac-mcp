@@ -6,11 +6,12 @@ Implements the fleet file-protocol contract (same as mujoco-mcp/_sim_runner.py):
   jobs/{job_id}/state.json      - joint positions/velocities, refreshed continuously
   jobs/{job_id}/control.json    - consumed and deleted each loop iteration
   jobs/{job_id}/stop.signal     - touch to request shutdown
+  jobs/{job_id}/runner.pid      - pid of the real Isaac process (not the venv launcher)
   jobs/{job_id}/completed.txt   - written on clean exit
   jobs/{job_id}/error.txt       - written on crash
 
-MUST run under the Isaac Sim Python environment (Python 3.11 for Isaac Sim 5.x;
-pip: `pip install "isaacsim[all,extscache]==5.1.0" --extra-index-url https://pypi.nvidia.com`
+MUST run under the Isaac Sim Python environment (Python 3.12 for Isaac Sim 6.x;
+pip: `pip install "isaacsim[all,extscache]==6.3.0.0" --extra-index-url https://pypi.nvidia.com`
 or the binary install's python.bat). The MCP server itself runs on a normal
 Python and only launches this script - see server._find_isaac_python().
 
@@ -27,10 +28,39 @@ import traceback
 from pathlib import Path
 
 
-def _write_json(path: Path, payload: dict) -> None:
+def _write_json(path: Path, payload: dict) -> bool:
+    """Write atomically. False when a reader kept the file open the whole time.
+
+    Windows refuses to replace a file that someone is reading. That used to raise here and
+    end the simulation whenever the dashboard polled at the wrong moment.
+    """
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload))
-    tmp.replace(path)
+    for _ in range(20):
+        try:
+            tmp.replace(path)
+            return True
+        except PermissionError:
+            time.sleep(0.002)
+    return False
+
+
+def _close(sim_app, exit_code: int) -> None:
+    """End Isaac for certain. A plain close() hung for minutes on Isaac Sim 6.3 and kept
+    the GPU memory, so ask for the immediate exit and force it if that stalls too."""
+    import os
+    import threading
+
+    watchdog = threading.Timer(20.0, lambda: os._exit(exit_code))
+    watchdog.daemon = True
+    watchdog.start()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    try:
+        sim_app.close(skip_cleanup=True, exit_code=exit_code)
+    except TypeError:  # older Isaac Sim without these arguments
+        sim_app.close()
+    os._exit(exit_code)
 
 
 def main() -> None:
@@ -48,11 +78,15 @@ def main() -> None:
     control_path = job_dir / "control.json"
     stop_path = job_dir / "stop.signal"
 
+    import os
+
+    (job_dir / "runner.pid").write_text(str(os.getpid()))
+
     step = 0
     sim_app = None
+    exit_code = 0
     try:
         # --- SimulationApp must exist before any other Isaac import ---
-        import os
 
         # NVIDIA's license is accepted only when the user has recorded acceptance: the
         # server passes ISAAC_MCP_EULA_ACCEPTED=1 once its marker file exists. This script
@@ -95,10 +129,12 @@ def main() -> None:
 
         stage = omni.usd.get_context().get_stage()
         art_root = None
+        body_paths: list[str] = []
         for prim in stage.Traverse():
-            if prim.HasAPI(UsdPhysics.ArticulationRootAPI):
+            if art_root is None and prim.HasAPI(UsdPhysics.ArticulationRootAPI):
                 art_root = str(prim.GetPath())
-                break
+            if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+                body_paths.append(str(prim.GetPath()))
 
         articulation = None
         joint_names: list[str] = []
@@ -110,12 +146,29 @@ def main() -> None:
             except Exception:
                 pass
             world.reset()
-            try:
-                joint_names = list(articulation.dof_names or [])
-            except Exception:
-                joint_names = []
+            joint_names = list(articulation.dof_names or [])
 
-        _write_json(
+        # Every rigid body, so callers can see whether a robot stands or fell over.
+        bodies = None
+        bodies_error = None
+        if body_paths:
+            try:
+                from isaacsim.core.prims import RigidPrim
+
+                bodies = RigidPrim(prim_paths_expr=body_paths, name="mcp_bodies")
+                bodies.initialize()
+            except Exception as e:
+                bodies, bodies_error = None, f"body poses unavailable: {e}"
+
+        # Commanded positions persist between commands. They used to be rebuilt from the
+        # measured pose each time, so every command let the other joints sag a bit further.
+        import numpy as np
+
+        targets = np.zeros(len(joint_names), dtype=np.float32)
+        commanded: dict[str, float] = {}
+        rejected: list[str] = []
+
+        wrote_metadata = _write_json(
             job_dir / "metadata.json",
             {
                 "scene_path": scene_path,
@@ -124,12 +177,26 @@ def main() -> None:
                 "articulation_root": art_root,
                 "actuator_names": joint_names,
                 "num_dof": len(joint_names),
+                "body_paths": body_paths,
+                "bodies_error": bodies_error,
             },
         )
+
+        if not wrote_metadata:
+            raise RuntimeError("metadata.json could not be written")
 
         def write_state() -> None:
             qpos: list = []
             qvel: list = []
+            read_error = None
+            body_poses: dict = {}
+            if bodies is not None:
+                try:
+                    pos, quat = bodies.get_world_poses()
+                    for path, p, q in zip(body_paths, pos.tolist(), quat.tolist(), strict=True):
+                        body_poses[path] = {"position": p, "orientation_wxyz": q}
+                except Exception as e:
+                    read_error = f"body poses: {e}"
             if articulation is not None:
                 try:
                     p = articulation.get_joint_positions()
@@ -141,8 +208,8 @@ def main() -> None:
                     qvel = (
                         (v[0] if getattr(v, "ndim", 1) > 1 else v).tolist() if v is not None else []
                     )
-                except Exception:
-                    pass
+                except Exception as e:
+                    read_error = f"joint state: {e}"
             _write_json(
                 state_path,
                 {
@@ -151,15 +218,17 @@ def main() -> None:
                     "qpos": qpos,
                     "qvel": qvel,
                     "actuator_values": dict(zip(joint_names, qpos, strict=False)),
-                    "sensor_readings": {},
+                    "commanded": commanded,
+                    "rejected_controls": rejected,
+                    "bodies": body_poses,
+                    "read_error": read_error,
+                    "wall_time": time.time(),
                 },
             )
 
         write_state()
 
         # --- Main loop: file-protocol control + stepping ---
-        import numpy as np
-
         while not stop_path.exists():
             if not sim_app.is_running():
                 break
@@ -167,14 +236,7 @@ def main() -> None:
             if control_path.exists() and articulation is not None and joint_names:
                 try:
                     cmds = json.loads(control_path.read_text())
-                    targets = None
-                    try:
-                        cur = articulation.get_joint_positions()
-                        targets = np.array(
-                            cur[0] if getattr(cur, "ndim", 1) > 1 else cur, dtype=float
-                        )
-                    except Exception:
-                        targets = np.zeros(len(joint_names))
+                    rejected.clear()
                     for key, val in cmds.items():
                         idx = (
                             joint_names.index(key)
@@ -183,13 +245,14 @@ def main() -> None:
                                 int(key) if key.isdigit() and int(key) < len(joint_names) else None
                             )
                         )
-                        if idx is not None:
+                        if idx is None:
+                            rejected.append(key)
+                        else:
                             targets[idx] = float(val)
-                    try:
-                        articulation.set_joint_position_targets(targets.reshape(1, -1))
-                    except Exception:
-                        articulation.set_joint_position_targets(targets)
+                            commanded[joint_names[idx]] = float(val)
+                    articulation.set_joint_position_targets(targets.reshape(1, -1))
                 except Exception as e:  # malformed control is non-fatal
+                    rejected.append(f"command failed: {e}")
                     print(f"control.json rejected: {e}", file=sys.stderr)
                 finally:
                     control_path.unlink(missing_ok=True)
@@ -201,8 +264,11 @@ def main() -> None:
 
         write_state()
     except Exception:
+        exit_code = 1
         (job_dir / "error.txt").write_text(traceback.format_exc())
-        raise
+        traceback.print_exc()
+        if sim_app is None:
+            raise
     else:
         # Only a clean exit counts as completed. This used to sit in `finally`, so a
         # crashed run was reported as completed too.
@@ -211,10 +277,7 @@ def main() -> None:
         )
     finally:
         if sim_app is not None:
-            try:
-                sim_app.close()
-            except Exception:
-                pass
+            _close(sim_app, exit_code)
 
 
 if __name__ == "__main__":

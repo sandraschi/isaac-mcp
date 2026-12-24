@@ -178,7 +178,9 @@ def describe(raw: dict, own: set[int]) -> dict:
         repo = re.search(r"[\\/]repos[\\/]([^\\/]+)[\\/]", command)
         if repo:
             label = f"{repo.group(1)} (python)"
-    if raw["pid"] in own:
+    # The venv launcher starts Isaac as a child, and jobs outlive a server restart, so our
+    # own simulations are also recognised by the script they run.
+    if raw["pid"] in own or re.search(r"isaac_mcp[\\/]_sim_runner\.py", command):
         kind, why = "isaac", "part of this Isaac server"
     elif "lm studio" in command_low or "lmstudio" in command_low or low == "lm studio":
         kind, why = "lmstudio", "unload its models instead"

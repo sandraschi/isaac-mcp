@@ -31,9 +31,12 @@ def Xform "World"
     }
 
     def Xform "NoriA3" (
-        prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+        prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysxArticulationAPI"]
     )
     {
+        # The collision boxes are rough proxies that overlap at rest. With
+        # self-collision on they shove the arms to their limits.
+        bool physxArticulation:enabledSelfCollisions = false
         def Xform "base_footprint" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
@@ -41,7 +44,7 @@ def Xform "World"
             double3 xformOp:translate = (0.00000, 0.00000, 0.00000)
             quatf xformOp:orient = (1.00000, 0.00000, 0.00000, 0.00000)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -131,7 +134,7 @@ def Xform "World"
             double3 xformOp:translate = (-0.27328, 0.00000, 0.02540)
             quatf xformOp:orient = (1.00000, 0.00000, 0.00000, 0.00000)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -402,7 +405,7 @@ def Xform "World"
             double3 xformOp:translate = (0.23427, 0.35406, 0.46967)
             quatf xformOp:orient = (-0.20566, 0.84624, -0.03636, 0.49016)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -435,7 +438,7 @@ def Xform "World"
             double3 xformOp:translate = (0.16110, 0.36558, 0.51981)
             quatf xformOp:orient = (0.03636, -0.49016, -0.20566, 0.84624)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Cube "geom_0" (
                 prepend apiSchemas = ["PhysicsCollisionAPI"]
@@ -634,7 +637,7 @@ def Xform "World"
             double3 xformOp:translate = (0.23427, -0.35406, 0.46967)
             quatf xformOp:orient = (0.20566, 0.84624, 0.03636, 0.49016)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -667,7 +670,7 @@ def Xform "World"
             double3 xformOp:translate = (0.16162, -0.36532, 0.52062)
             quatf xformOp:orient = (-0.03636, -0.49016, 0.20566, 0.84624)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Cube "geom_0" (
                 prepend apiSchemas = ["PhysicsCollisionAPI"]
@@ -712,7 +715,7 @@ def Xform "World"
             double3 xformOp:translate = (0.17510, 0.42228, 0.52924)
             quatf xformOp:orient = (0.60606, 0.69340, 0.03329, -0.38830)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -723,7 +726,7 @@ def Xform "World"
             double3 xformOp:translate = (0.17510, 0.42228, 0.52924)
             quatf xformOp:orient = (0.43893, 0.22117, 0.86053, -0.13384)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Cylinder "geom_0" (
                 prepend apiSchemas = ["PhysicsCollisionAPI"]
@@ -746,7 +749,7 @@ def Xform "World"
             double3 xformOp:translate = (0.17510, -0.42228, 0.52924)
             quatf xformOp:orient = (0.69340, 0.60606, 0.38830, -0.03329)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -757,7 +760,7 @@ def Xform "World"
             double3 xformOp:translate = (0.17510, -0.42228, 0.52924)
             quatf xformOp:orient = (0.43893, -0.22117, 0.86053, 0.13384)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Cylinder "geom_0" (
                 prepend apiSchemas = ["PhysicsCollisionAPI"]
@@ -780,7 +783,7 @@ def Xform "World"
             double3 xformOp:translate = (-0.03649, 0.00000, 0.76877)
             quatf xformOp:orient = (1.00000, 0.00000, 0.00000, 0.00000)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -791,7 +794,7 @@ def Xform "World"
             double3 xformOp:translate = (-0.03649, 0.00000, 0.76877)
             quatf xformOp:orient = (0.50000, -0.50000, 0.50000, -0.50000)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Cylinder "geom_0" (
                 prepend apiSchemas = ["PhysicsCollisionAPI"]
@@ -814,7 +817,7 @@ def Xform "World"
             double3 xformOp:translate = (-0.02388, 0.00000, 0.99942)
             quatf xformOp:orient = (0.90631, 0.00000, 0.42262, 0.00000)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -825,7 +828,7 @@ def Xform "World"
             double3 xformOp:translate = (-0.02388, 0.00000, 0.99942)
             quatf xformOp:orient = (-0.24184, 0.66446, -0.66446, 0.24184)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Cylinder "geom_0" (
                 prepend apiSchemas = ["PhysicsCollisionAPI"]
@@ -871,7 +874,7 @@ def Xform "World"
             double3 xformOp:translate = (0.00422, 0.00000, 0.20583)
             quatf xformOp:orient = (0.00000, 0.00000, 0.00000, 1.00000)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
-            float physics:mass = 0.2500
+            float physics:mass = 0.0010
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
         }
 
@@ -1055,7 +1058,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_wheel_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1065,14 +1068,14 @@ def Xform "World"
             point3f physics:localPos1 = (0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
             uniform token physics:axis = "Y"
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 35.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 35.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_wheel_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1082,10 +1085,10 @@ def Xform "World"
             point3f physics:localPos1 = (0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
             uniform token physics:axis = "Y"
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 35.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 35.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "caster_joint"
@@ -1129,7 +1132,7 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "lift_extension_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1141,14 +1144,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.7000
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 150.00
-            float drive:Z:physics:stiffness = 2000.0
-            float drive:Z:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 20000.0
+            float drive:linear:physics:damping = 2000.0
         }
 
         def PhysicsPrismaticJoint "lift_middle_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1160,14 +1163,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = 0.0000
             float physics:upperLimit = 0.3500
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 150.00
-            float drive:Z:physics:stiffness = 2000.0
-            float drive:Z:physics:damping = 120.0
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:maxForce = 150.00
+            float drive:linear:physics:stiffness = 20000.0
+            float drive:linear:physics:damping = 2000.0
         }
 
         def PhysicsRevoluteJoint "left_shoulder_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/lift_top_link>
@@ -1179,14 +1182,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -180.00
             float physics:upperLimit = 180.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_shoulder_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:X"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_shoulder_pitch_link>
@@ -1198,14 +1201,14 @@ def Xform "World"
             uniform token physics:axis = "X"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:X:physics:type = "force"
-            float drive:X:physics:maxForce = 4.00
-            float drive:X:physics:stiffness = 80.0
-            float drive:X:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_bicep_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_shoulder_roll_link>
@@ -1217,14 +1220,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -180.00
             float physics:upperLimit = 180.00
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 4.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_elbow_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_bicep_yaw_link>
@@ -1236,14 +1239,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_forearm_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_elbow_pitch_link>
@@ -1255,14 +1258,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -180.00
             float physics:upperLimit = 180.00
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 4.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_wrist_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_forearm_yaw_link>
@@ -1274,29 +1277,29 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "left_wrist_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:X"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_wrist_pitch_link>
             rel physics:body1 = </World/NoriA3/left_wrist_roll_link>
             point3f physics:localPos0 = (0.00000, -0.00000, -0.06780)
-            quatf physics:localRot0 = (0.00000, 0.00000, 0.00000, 1.00000)
+            quatf physics:localRot0 = (-1.00000, 0.00000, 0.00000, 0.00000)
             point3f physics:localPos1 = (0, 0, 0)
-            quatf physics:localRot1 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (0.00000, 0.00000, 0.00000, 1.00000)
             uniform token physics:axis = "X"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:X:physics:type = "force"
-            float drive:X:physics:maxForce = 4.00
-            float drive:X:physics:stiffness = 80.0
-            float drive:X:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "left_gripper_tcp_joint"
@@ -1310,7 +1313,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_gripper_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_wrist_roll_link>
@@ -1322,10 +1325,10 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = 0.00
             float physics:upperLimit = 90.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "left_gripper_camera_mount_joint"
@@ -1339,7 +1342,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_gripper_idler_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_wrist_roll_link>
@@ -1351,14 +1354,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = -0.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_shoulder_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/lift_top_link>
@@ -1370,14 +1373,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -180.00
             float physics:upperLimit = 180.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_shoulder_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:X"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_shoulder_pitch_link>
@@ -1389,14 +1392,14 @@ def Xform "World"
             uniform token physics:axis = "X"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:X:physics:type = "force"
-            float drive:X:physics:maxForce = 4.00
-            float drive:X:physics:stiffness = 80.0
-            float drive:X:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_bicep_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_shoulder_roll_link>
@@ -1408,14 +1411,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -180.00
             float physics:upperLimit = 180.00
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 4.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_elbow_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_bicep_yaw_link>
@@ -1427,14 +1430,14 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_forearm_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Z"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_elbow_pitch_link>
@@ -1446,14 +1449,14 @@ def Xform "World"
             uniform token physics:axis = "Z"
             float physics:lowerLimit = -180.00
             float physics:upperLimit = 180.00
-            uniform token drive:Z:physics:type = "force"
-            float drive:Z:physics:maxForce = 4.00
-            float drive:Z:physics:stiffness = 80.0
-            float drive:Z:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_wrist_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_forearm_yaw_link>
@@ -1465,29 +1468,29 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsRevoluteJoint "right_wrist_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:X"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_wrist_pitch_link>
             rel physics:body1 = </World/NoriA3/right_wrist_roll_link>
             point3f physics:localPos0 = (0.00000, 0.00000, -0.06780)
-            quatf physics:localRot0 = (0.00000, 0.00000, 0.00000, 1.00000)
+            quatf physics:localRot0 = (-1.00000, 0.00000, 0.00000, 0.00000)
             point3f physics:localPos1 = (0, 0, 0)
-            quatf physics:localRot1 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (0.00000, 0.00000, 0.00000, 1.00000)
             uniform token physics:axis = "X"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = 90.00
-            uniform token drive:X:physics:type = "force"
-            float drive:X:physics:maxForce = 4.00
-            float drive:X:physics:stiffness = 80.0
-            float drive:X:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "right_gripper_tcp_joint"
@@ -1501,7 +1504,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "right_gripper_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_wrist_roll_link>
@@ -1513,10 +1516,10 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = 0.00
             float physics:upperLimit = 90.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "right_gripper_camera_mount_joint"
@@ -1530,7 +1533,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "right_gripper_idler_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:Y"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_wrist_roll_link>
@@ -1542,10 +1545,10 @@ def Xform "World"
             uniform token physics:axis = "Y"
             float physics:lowerLimit = -90.00
             float physics:upperLimit = -0.00
-            uniform token drive:Y:physics:type = "force"
-            float drive:Y:physics:maxForce = 4.00
-            float drive:Y:physics:stiffness = 80.0
-            float drive:Y:physics:damping = 4.0
+            uniform token drive:angular:physics:type = "force"
+            float drive:angular:physics:maxForce = 4.00
+            float drive:angular:physics:stiffness = 80.0
+            float drive:angular:physics:damping = 4.0
         }
 
         def PhysicsFixedJoint "left_wrist_camera_mount_joint"

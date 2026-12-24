@@ -17,7 +17,8 @@ The repo is being rebuilt from a facade into a real Isaac Sim workbench. Read
 the plan, the list of things that were fake, and a progress table that only marks a row
 done when there is evidence. Rule for every agent: no tool, script or page may report
 success for work it did not do. Unfinished things answer `not_implemented`.
-As of this date no simulation is proven to run on Isaac Sim 6.3.
+Simulation is proven on Isaac Sim 6.3 by `tests/test_live_isaac.py` (opt-in: `ISAAC_LIVE=1`,
+needs about 8 GB of free GPU memory). Run it after touching the runner, twins or converter.
 
 ### GPU Tools (2)
 gpu_status, free_gpu. `start_sim` refuses with `error_type: gpu_busy` when less than

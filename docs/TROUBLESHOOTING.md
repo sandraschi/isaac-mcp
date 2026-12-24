@@ -6,7 +6,7 @@
 |---------|-------|-----|
 | `Isaac Sim Python not found` | No Isaac install / venv | Set `ISAAC_PYTHON` to the 3.11 interpreter, or `ISAAC_SIM_PATH`; check `sim_status().isaac_python` |
 | `Runner exited immediately` | Crash or first-launch extension pull | Read `log_tail`; full log at `jobs/<id>/runner.log`. First launch pulls ~2 GB of extensions (10+ min) — `scene_loaded: false` + poll note is normal |
-| `ImportError: no module named isaacsim` | Wrong interpreter | Python 3.11 venv + `pip install "isaacsim[all,extscache]==5.1.0" --extra-index-url https://pypi.nvidia.com` |
+| `ImportError: no module named isaacsim` | Wrong interpreter | Python 3.12 venv + `pip install "isaacsim[all,extscache]==6.3.0.0" --extra-index-url https://pypi.nvidia.com` |
 | `No NVIDIA GPU detected` | Driver/GPU | Driver 580.65.06+, 8 GB+ VRAM (RTX 3060+) |
 | Out of GPU memory | Scene too large | Simplify USD; Isaac idles at ~4 GB VRAM |
 | `control.json rejected` (runner stderr) | Unknown joint name | `get_state()` first for exact joint names/indices |

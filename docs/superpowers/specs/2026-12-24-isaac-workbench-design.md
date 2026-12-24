@@ -147,7 +147,8 @@ Settings, Help. Red stop button in the topbar.
 | Design doc | done | this file |
 | GPU kicker-outer (tools, API, page, start guard) | see CHANGELOG | tests/test_gpu.py |
 | Fake-success paths removed | see CHANGELOG | tests/test_server.py |
-| Isaac Sim 6.3 venv | pending | |
-| Proven headless physics run | pending | |
+| Isaac Sim 6.3 venv | done | `isaacsim` 6.3.0.0 on Python 3.12 in `.venv-isaac312`, Goliath, 2026-12-24 |
+| Proven headless physics run | done | tests/test_live_isaac.py, 4 passed in 100 s on the RTX 4090, 2026-12-24: a box falls and rests at 0.250 m; saschibot and Nori A3 stand, hold zero, and reach commanded joints within 0.01 rad and 6 mm |
+| Twins and converter match the URDF | done | tests/test_twins.py (CI) and the live run |
 | Worker and bridge | pending | |
 | Webapp rebuild | pending | |

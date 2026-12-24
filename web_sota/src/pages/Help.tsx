@@ -104,12 +104,12 @@ const TROUBLES = [
   {
     symptom: "Isaac Sim fails to start",
     cause: "ISAAC_PYTHON not found or wrong version",
-    fix: "Set ISAAC_PYTHON env var to the Python 3.11 binary in your Isaac Sim venv. Default: .venv-isaac311/Scripts/python.exe",
+    fix: "Set ISAAC_PYTHON env var to the Python 3.12 binary in your Isaac Sim venv. Default: .venv-isaac312/Scripts/python.exe",
   },
   {
     symptom: "ImportError: no module named isaacsim",
     cause: "Isaac Sim pip install missing or wrong Python version",
-    fix: "Create .venv-isaac311 with Python 3.11, then: pip install isaacsim[all,extscache]==5.1.0 --extra-index-url https://pypi.nvidia.com",
+    fix: "Create .venv-isaac312 with Python 3.12, then: pip install isaacsim[all,extscache]==6.3.0.0 --extra-index-url https://pypi.nvidia.com",
   },
   {
     symptom: "First launch takes >10 minutes",
@@ -203,9 +203,9 @@ function Overview() {
         <p className="text-sm text-slate-300">
           <strong>Requires an NVIDIA GPU</strong> with at least 8 GB VRAM (RTX
           3060+) and driver 580.65.06+.
-          <strong>Isaac Sim is a separate install</strong> — either via pip (
+          <strong>Isaac Sim is a separate install</strong> - either via pip (
           <code className="text-xs bg-slate-900 px-1 rounded">
-            isaacsim[all,extscache]==5.1.0
+            isaacsim[all,extscache]==6.3.0.0
           </code>
           ) or a binary install (2023.1+). The server auto-detects the Python
           interpreter.
@@ -240,7 +240,7 @@ Isaac Sim runner (Python 3.11 + isaacsim)
         <p className="text-sm text-slate-300">
           <strong>Two Python envs:</strong> Server runs on Python 3.12
           (FastMCP). Sims launch under a dedicated Python 3.11 interpreter
-          (Isaac Sim 5.x requirement).
+          (Isaac Sim 6.x requirement).
         </p>
       </Card>
 
@@ -281,7 +281,7 @@ Isaac Sim runner (Python 3.11 + isaacsim)
             18 tools
           </span>
           <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full font-medium">
-            Isaac Sim 5.1
+            Isaac Sim 6.3
           </span>
           <span className="px-2 py-1 bg-orange-100 text-orange-800 text-xs rounded-full font-medium">
             NVIDIA EULA
@@ -378,24 +378,24 @@ function Setup() {
       <Card title="Prerequisites">
         <ul className="list-disc list-inside text-sm text-slate-300 space-y-1">
           <li>
-            <strong>NVIDIA GPU</strong> — 8+ GB VRAM (RTX 3060+), driver
+            <strong>NVIDIA GPU</strong> - 8+ GB VRAM (RTX 3060+), driver
             580.65.06+
           </li>
           <li>
-            <strong>Python 3.11</strong> — for the sim venv (Isaac Sim 5.x pip
+            <strong>Python 3.12</strong> - for the sim venv (Isaac Sim 6.x pip
             requirement)
           </li>
           <li>
-            <strong>Python 3.11–3.12</strong> — for the MCP server
+            <strong>Python 3.11–3.12</strong> - for the MCP server
           </li>
           <li>
-            <strong>Isaac Sim 5.1</strong> — via pip or binary install
+            <strong>Isaac Sim 6.3</strong> - via pip or binary install
           </li>
           <li>
-            <strong>Git</strong> — for cloning the repo
+            <strong>Git</strong> - for cloning the repo
           </li>
           <li>
-            <strong>uv</strong> (recommended) —{" "}
+            <strong>uv</strong> (recommended) -{" "}
             <code className="text-xs bg-slate-900 px-1 rounded">
               pip install uv
             </code>
@@ -409,10 +409,10 @@ function Setup() {
 cd isaac-mcp
 uv sync
 
-# Simulation venv: Isaac Sim 5.1 requires Python 3.11
-uv venv .venv-isaac311 -p 3.11
-uv pip install "isaacsim[all,extscache]==5.1.0" ${"\\`"}
-  --extra-index-url https://pypi.nvidia.com -p .venv-isaac311
+# Simulation venv: Isaac Sim 6.3 requires Python 3.12
+uv venv .venv-isaac312 -p 3.12
+uv pip install "isaacsim[all,extscache]==6.3.0.0" ${"\\`"}
+  --extra-index-url https://pypi.nvidia.com -p .venv-isaac312 --prerelease=allow --index-strategy unsafe-best-match
 
 # Accept EULA + pull extensions (10+ min, one-time)
 .scripts\first_launch.ps1

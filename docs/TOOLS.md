@@ -21,7 +21,7 @@
 ```json
 {
   "isaac_available": true,
-  "isaac_version": "5.1.0",
+  "isaac_version": "6.3.0.0",
   "isaac_python": "C:/Program Files/NVIDIA/Isaac Sim/python.bat",
   "gpus": ["NVIDIA RTX 4090, 24564 MiB, 545.84"],
   "scenes_dir_exists": true,
@@ -163,7 +163,7 @@ await get_state(job_id="a1b2c3d4")
 
 **Output:**
 ```json
-{"success": true, "job_id": "a1b2c3d4", "applied": ["shoulder_joint", "elbow_joint"]}
+{"success": true, "job_id": "a1b2c3d4", "sent": {"shoulder_joint": 0.5, "elbow_joint": -0.3}, "unknown_joints": []}
 ```
 
 **Examples:**

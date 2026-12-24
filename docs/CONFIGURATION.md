@@ -5,7 +5,7 @@ All settings are environment variables (see `.env.example`; never commit `.env`)
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `ISAAC_SIM_PATH` | `C:/Program Files/NVIDIA/Isaac Sim` | Isaac Sim install root (auto-detected from common locations) |
-| `ISAAC_PYTHON` | auto (`.venv-isaac311` → bundle `python.bat`) | Isaac Sim Python 3.11 interpreter |
+| `ISAAC_PYTHON` | auto (`.venv-isaac312` → bundle `python.bat`) | Isaac Sim Python 3.12 interpreter |
 | `ISAAC_MCP_SCENES_DIR` | `./scenes/` | USD scene depot (registry `.depot/registry.json`) |
 | `ISAAC_MCP_JOBS_DIR` | `./jobs/` | Sim job dirs (`state.json`, `control.json`, `stop.signal`) |
 | `ISAAC_MCP_HOST` / `ISAAC_MCP_PORT` | `127.0.0.1` / `11049` | Backend bind (fleet registry) |
@@ -25,8 +25,8 @@ All settings are environment variables (see `.env.example`; never commit `.env`)
 
 ## Isaac interpreter resolution (`_find_isaac_python`)
 
-1. `ISAAC_PYTHON` env var → 2. repo `.venv-isaac311` (pip
-   `isaacsim[all,extscache]==5.1.0` on Python 3.11) → 3. bundle
+1. `ISAAC_PYTHON` env var → 2. repo `.venv-isaac312` (pip
+   `isaacsim[all,extscache]==6.3.0.0` on Python 3.12) → 3. bundle
    `python.bat`/`python.sh` under `ISAAC_SIM_PATH` → 4. `~/.local/share/ov`
    packages. `sim_status().isaac_python` shows the winner.
 

@@ -48,6 +48,62 @@ ISAAC_SIM_PATH = Path(os.environ.get("ISAAC_SIM_PATH", "C:/Program Files/NVIDIA/
 EULA_MARKER = REPO_ROOT / ".isaac-eula-accepted"
 
 
+def _read_json(path: Path) -> dict:
+    """Read a file the runner replaces many times a second (Windows can refuse briefly)."""
+    for _ in range(20):
+        try:
+            return json.loads(path.read_text())
+        except PermissionError:
+            time.sleep(0.005)
+    return json.loads(path.read_text())
+
+
+STOP_GRACE_SECONDS = 30.0
+# A running simulation rewrites its state many times a second.
+LIVE_STATE_SECONDS = 5.0
+
+
+def _runner_pid(job_id: str) -> int | None:
+    """Pid of a job's Isaac process, if that process is still alive and still ours."""
+    try:
+        pid = int((JOBS_DIR / job_id / "runner.pid").read_text())
+    except (OSError, ValueError):
+        return None
+    if sys.platform == "win32":
+        # Pids get reused, so check the command line before trusting one.
+        query = f'(Get-CimInstance Win32_Process -Filter "ProcessId={pid}").CommandLine'
+        try:
+            command = subprocess.run(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", query],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+    else:
+        try:
+            command = Path(f"/proc/{pid}/cmdline").read_text().replace("\0", " ")
+        except OSError:
+            return None
+    return pid if "_sim_runner.py" in command and job_id in command else None
+
+
+def _job_running(job_id: str) -> bool:
+    proc = _jobs.get(job_id, {}).get("process")
+    if proc is not None:
+        return proc.poll() is None
+    return _runner_pid(job_id) is not None
+
+
+def _kill_pid(pid: int) -> None:
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=15)
+    else:
+        os.kill(pid, 9)
+
+
 def _eula_accepted() -> bool:
     return EULA_MARKER.exists() or os.environ.get("ISAAC_MCP_EULA_ACCEPTED") == "1"
 
@@ -469,22 +525,29 @@ def stop_sim(job_id: str) -> dict:
 
     (job_dir / "stop.signal").touch()
 
-    if job_id in _jobs:
-        proc = _jobs[job_id].get("process")
+    # Let the runner leave its loop and release the GPU; force it only if it does not.
+    # The process used to be terminated at once, so no run ever finished cleanly.
+    deadline = time.time() + STOP_GRACE_SECONDS
+    while _job_running(job_id) and time.time() < deadline:
+        time.sleep(0.25)
+    forced = _job_running(job_id)
+    if forced:
+        pid = _runner_pid(job_id)
+        if pid is not None:
+            _kill_pid(pid)
+        proc = _jobs.get(job_id, {}).get("process")
         if proc and proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-        _jobs[job_id]["process"] = None
+            proc.kill()
+        time.sleep(1.0)
 
+    stopped = not _job_running(job_id)
     completed = (job_dir / "completed.txt").exists()
-    logger.info("stop_sim: job %s stopped (completed=%s)", job_id, completed)
-    return _ok(
-        {"job_id": job_id, "stopped": True, "completed": completed},
-        f"Simulation {job_id} stopped.",
-    )
+    logger.info("stop_sim: job %s stopped=%s completed=%s", job_id, stopped, completed)
+    payload = {"job_id": job_id, "stopped": stopped, "completed": completed, "forced": forced}
+    if not stopped:
+        return {**_fail(f"Simulation {job_id} is still running and could not be ended."), **payload}
+    how = "forced" if forced else ("cleanly" if completed else "it was not running")
+    return _ok(payload, f"Simulation {job_id} stopped ({how}).")
 
 
 @mcp.tool(
@@ -554,11 +617,17 @@ def get_state(job_id: str) -> dict:
     if not state_path.exists():
         return _fail(f"No state data for job '{job_id}'")
 
-    state = json.loads(state_path.read_text())
+    state = _read_json(state_path)
+    age = round(time.time() - state_path.stat().st_mtime, 1)
+    live = age < LIVE_STATE_SECONDS
     return {
         "success": True,
-        "message": f"State retrieved for job {job_id}.",
+        "message": f"State of job {job_id}, {age} s old."
+        if live
+        else f"Job {job_id} is NOT running: this is its last state, {age} s old.",
         "job_id": job_id,
+        "live": live,
+        "state_age_s": age,
         **state,
     }
 
@@ -572,12 +641,17 @@ def get_state(job_id: str) -> dict:
     }
 )
 def apply_control(job_id: str, ctrl: dict) -> dict:
-    """Apply control signals (joint torques, positions, velocities).
+    """Send joint position targets to a running simulation.
 
-    ctrl: dict of {actuator_name_or_index: value}
+    ctrl: dict of {joint_name_or_index: target}; radians for revolute joints, metres for
+        prismatic ones. Joints not named keep their last target. Torque and velocity
+        control are not implemented.
+
+    The answer confirms what was SENT. Whether the robot got there is in get_state
+    (actuator_values against commanded): a weak motor or an obstacle can stop it.
 
     ## Return Format
-    Dict with success, job_id, applied
+    Dict with success, job_id, sent, unknown_joints
 
     ## Examples
     ```python
@@ -588,10 +662,28 @@ def apply_control(job_id: str, ctrl: dict) -> dict:
     if not job_dir.exists():
         return _fail(f"Job '{job_id}' not found")
 
-    (job_dir / "control.json").write_text(json.dumps(ctrl))
+    try:
+        joints = json.loads((job_dir / "metadata.json").read_text())["actuator_names"]
+        age = time.time() - (job_dir / "state.json").stat().st_mtime
+    except (OSError, ValueError, KeyError):
+        return _fail(f"Job '{job_id}' has not finished loading its scene yet.")
+    if age > LIVE_STATE_SECONDS:
+        return _fail(f"Job '{job_id}' is not running (last state {age:.0f} s ago). Nothing sent.")
+    if not joints:
+        return _fail(f"Job '{job_id}' has no robot with joints on its stage.")
+    unknown = [k for k in ctrl if k not in joints and not (k.isdigit() and int(k) < len(joints))]
+    if unknown or not ctrl:
+        return {
+            **_fail(f"Nothing sent. Unknown joints: {unknown}. Joints here: {joints}"),
+            "unknown_joints": unknown,
+        }
+
+    tmp = job_dir / "control.json.tmp"
+    tmp.write_text(json.dumps(ctrl))
+    tmp.replace(job_dir / "control.json")
     return _ok(
-        {"job_id": job_id, "applied": list(ctrl.keys())},
-        f"Applied {len(ctrl)} actuator commands to job {job_id}.",
+        {"job_id": job_id, "sent": ctrl, "unknown_joints": []},
+        f"Sent {len(ctrl)} joint target(s) to job {job_id}; check get_state for the motion.",
     )
 
 
@@ -851,12 +943,14 @@ Example: {{"shoulder_joint": 0.5, "elbow_joint": -0.3}}"""
             "raw_llm_output": text,
         }
 
-    if job_dir.exists():
-        (job_dir / "control.json").write_text(json.dumps(ctrl))
+    # Same checks as a direct command: a made-up joint name or a dead job is an error.
+    sent = apply_control(job_id, ctrl)
+    if not sent["success"]:
+        return {**sent, "controls": ctrl, "source": "sampling" if sampling_used else "ollama"}
 
     return {
         "success": True,
-        "message": f"Generated {len(ctrl)} actuator commands.",
+        "message": sent["message"],
         "controls": ctrl,
         "source": "sampling" if sampling_used else "ollama",
     }
