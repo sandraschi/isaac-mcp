@@ -11,7 +11,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from isaac_mcp.server import list_jobs, list_scenes, load_scene, sim_status, start_sim, stop_sim
+from isaac_mcp.server import (
+    free_gpu,
+    gpu_status,
+    list_jobs,
+    list_scenes,
+    load_scene,
+    sim_status,
+    start_sim,
+    stop_sim,
+)
 from web_sota.backend.log_buffer import activity_log
 from web_sota.backend.routes.ai import router as ai_router
 from web_sota.backend.routes.logging import router as logging_router
@@ -68,31 +77,26 @@ async def status():
     return sim_status()
 
 
+def _package_version() -> str:
+    try:
+        from importlib.metadata import version
+
+        return version("isaac-mcp")
+    except Exception:
+        return "unknown"
+
+
 @app.get("/api/capabilities")
 async def capabilities():
     """Standard fleet shape for webapp discovery."""
+    # Read from the live registry: a hardcoded list here drifted (it said 15 tools).
+    tools = sorted(t.name for t in await mcp_mod.mcp.list_tools())
     return {
         "service": "isaac-mcp",
-        "version": "0.2.0",
+        "version": _package_version(),
         "status": "ok",
-        "tool_count": 15,
-        "tools": [
-            "sim_status",
-            "load_scene",
-            "spawn_model",
-            "start_sim",
-            "stop_sim",
-            "get_state",
-            "apply_control",
-            "list_scenes",
-            "list_jobs",
-            "agentic_sim_workflow",
-            "natural_language_control",
-            "analyze_sim_state",
-            "analyze_sim_logs",
-            "discover_model",
-            "isaac_shutdown",
-        ],
+        "tool_count": len(tools),
+        "tools": tools,
         "endpoints": [
             "/health",
             "/api/health",
@@ -100,6 +104,8 @@ async def capabilities():
             "/api/status",
             "/api/scenes",
             "/api/simulations",
+            "/api/gpu",
+            "/api/gpu/free",
             "/api/llm/chat",
             "/mcp",
         ],
@@ -131,7 +137,46 @@ async def jobs_start(body: dict):
     scene_name = body.get("scene_name", "")
     if not scene_name:
         return {"success": False, "error": "'scene_name' is required."}
-    return start_sim(scene_name=scene_name, headless=body.get("headless", True))
+    return await asyncio.to_thread(
+        start_sim,
+        scene_name=scene_name,
+        headless=body.get("headless", True),
+        min_free_mib=int(body.get("min_free_mib", 8000)),
+    )
+
+
+@app.get("/api/gpu")
+async def gpu_get(need_mib: int = 8000):
+    """The card, who holds its memory, loaded local LLM models, and whether Isaac fits."""
+    return await asyncio.to_thread(gpu_status, need_mib=need_mib)
+
+
+@app.get("/api/gpu/card")
+async def gpu_card(need_mib: int = 8000):
+    """Card memory only (one nvidia-smi call); cheap enough for the sidebar to poll."""
+    from isaac_mcp import gpu
+
+    return await asyncio.to_thread(gpu.card, need_mib)
+
+
+@app.post("/api/gpu/free")
+async def gpu_free(body: dict):
+    """Kick-out: unload local LLM models and end the pids the user picked."""
+    pids = body.get("end_pids") or []
+    if not isinstance(pids, list) or not all(isinstance(p, int) for p in pids):
+        return {"success": False, "error": "'end_pids' must be a list of integers."}
+    report = await asyncio.to_thread(
+        free_gpu,
+        unload_models=bool(body.get("unload_models", True)),
+        end_pids=pids,
+        need_mib=int(body.get("need_mib", 8000)),
+    )
+    activity_log.info(
+        "gpu",
+        f"free_gpu: unloaded={report.get('unloaded')} ended={report.get('ended')} "
+        f"refused={report.get('refused')} freed_mib={report.get('freed_mib')}",
+    )
+    return report
 
 
 @app.post("/api/jobs/{job_id}/stop")
@@ -475,8 +520,15 @@ if dist.is_dir():
 def run_dev() -> None:
     import uvicorn
 
+    # Watch only our own code. Watching the repo root also watched the Isaac venvs
+    # (tens of thousands of files), so an install made the server reload without end.
     uvicorn.run(
-        "web_sota.backend.server:app", host="127.0.0.1", port=11049, log_level="info", reload=True
+        "web_sota.backend.server:app",
+        host="127.0.0.1",
+        port=11049,
+        log_level="info",
+        reload=True,
+        reload_dirs=[str(REPO_ROOT / "src"), str(REPO_ROOT / "web_sota" / "backend")],
     )
 
 

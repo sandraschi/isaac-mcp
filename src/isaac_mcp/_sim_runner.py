@@ -54,8 +54,12 @@ def main() -> None:
         # --- SimulationApp must exist before any other Isaac import ---
         import os
 
-        os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
-        os.environ.setdefault("ACCEPT_EULA", "Y")
+        # NVIDIA's license is accepted only when the user has recorded acceptance: the
+        # server passes ISAAC_MCP_EULA_ACCEPTED=1 once its marker file exists. This script
+        # used to set the accept flags silently on every run.
+        if os.environ.get("ISAAC_MCP_EULA_ACCEPTED") == "1":
+            os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
+            os.environ.setdefault("ACCEPT_EULA", "Y")
         try:
             from isaacsim import SimulationApp  # Isaac Sim 4.x/5.x pip + binary
         except ImportError:
@@ -199,10 +203,13 @@ def main() -> None:
     except Exception:
         (job_dir / "error.txt").write_text(traceback.format_exc())
         raise
-    finally:
+    else:
+        # Only a clean exit counts as completed. This used to sit in `finally`, so a
+        # crashed run was reported as completed too.
         (job_dir / "completed.txt").write_text(
             f"completed at step {step} ({time.strftime('%Y-%m-%d %H:%M:%S')})"
         )
+    finally:
         if sim_app is not None:
             try:
                 sim_app.close()

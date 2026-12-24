@@ -43,18 +43,28 @@ _jobs: dict = {}
 
 ISAAC_SIM_PATH = Path(os.environ.get("ISAAC_SIM_PATH", "C:/Program Files/NVIDIA/Isaac Sim"))
 
+# Created by the user (Setup page, scripts/first_launch.ps1 or by hand) to record that
+# they accepted NVIDIA's Isaac Sim license. Local and gitignored.
+EULA_MARKER = REPO_ROOT / ".isaac-eula-accepted"
+
+
+def _eula_accepted() -> bool:
+    return EULA_MARKER.exists() or os.environ.get("ISAAC_MCP_EULA_ACCEPTED") == "1"
+
 
 def _find_isaac_python() -> Path | None:
     """Locate a Python that can import isaacsim.
 
-    Priority: ISAAC_PYTHON env var -> repo-local pip venv (.venv-isaac311,
-    Python 3.11 + `pip install isaacsim[all,extscache]==5.1.0
-    --extra-index-url https://pypi.nvidia.com`) -> binary installs.
+    Priority: ISAAC_PYTHON env var -> repo-local pip venvs, newest first
+    (.venv-isaac312 = Python 3.12 + Isaac Sim 6.x, then the older .venv-isaac311 =
+    Python 3.11 + Isaac Sim 5.1) -> binary installs.
     """
     env_py = os.environ.get("ISAAC_PYTHON")
     if env_py and Path(env_py).exists():
         return Path(env_py)
     candidates = [
+        REPO_ROOT / ".venv-isaac312" / "Scripts" / "python.exe",
+        REPO_ROOT / ".venv-isaac312" / "bin" / "python",
         REPO_ROOT / ".venv-isaac311" / "Scripts" / "python.exe",
         REPO_ROOT / ".venv-isaac311" / "bin" / "python",
         ISAAC_SIM_PATH / "python.bat",
@@ -228,16 +238,19 @@ def load_scene(uri: str, name: str) -> dict:
     }
 )
 def spawn_model(uri: str, name: str, scene: str = "") -> dict:
-    """Spawn a USD/URDF model into a loaded scene.
+    """Stage a USD/URDF model file next to a depot scene. It does NOT add it to the stage yet.
 
     uri: local path or URL to the model file
-    name: friendly name for the spawned model
+    name: friendly name for the staged model
     scene: target scene name (default: first scene in depot)
 
-    Copies the model into the scene's models subdirectory.
+    Honest status: this only copies the file into the scene's models folder. Placing the
+    model on the USD stage of a running simulation needs the live session bridge, which is
+    not built yet (docs/superpowers/specs/2026-12-24-isaac-workbench-design.md). The answer
+    says so: `staged` is true, `on_stage` is false.
 
     ## Return Format
-    Dict with success, name, scene, path, format
+    Dict with success, name, scene, path, format, staged, on_stage, not_implemented
 
     ## Examples
     ```python
@@ -267,10 +280,19 @@ def spawn_model(uri: str, name: str, scene: str = "") -> dict:
             return _fail(f"File not found: {uri}")
         shutil.copy2(src, dest)
 
-    logger.info("spawn_model: %s into scene %s", name, target_scene)
+    logger.info("spawn_model: staged %s beside scene %s (not on stage)", name, target_scene)
     return _ok(
-        {"name": name, "scene": target_scene, "path": str(dest), "format": ext},
-        f"Model '{name}' spawned into scene '{target_scene}'.",
+        {
+            "name": name,
+            "scene": target_scene,
+            "path": str(dest),
+            "format": ext,
+            "staged": True,
+            "on_stage": False,
+            "not_implemented": "adding the model to the USD stage (needs the live session bridge)",
+        },
+        f"Model file '{name}' staged beside scene '{target_scene}'. It is NOT on the stage: "
+        "placing models in a simulation is not implemented yet.",
     )
 
 
@@ -282,25 +304,52 @@ def spawn_model(uri: str, name: str, scene: str = "") -> dict:
         "openWorldHint": False,
     }
 )
-def start_sim(scene_name: str, headless: bool = True) -> dict:
+def start_sim(scene_name: str, headless: bool = True, min_free_mib: int = 8000) -> dict:
     """Start Isaac Sim as a background subprocess.
 
     scene_name: name from load_scene / list_scenes
     headless: if True, runs without the GUI viewer
+    min_free_mib: GPU memory that must be free before launching (default 8000). When the
+        card is fuller than that the start is refused and the answer lists who holds the
+        memory; call free_gpu, then start again. Pass 0 to skip the check.
 
     Returns job_id for use with get_state, stop_sim, apply_control.
 
     ## Return Format
-    Dict with success, job_id, scene_name, headless, scene_loaded
+    Dict with success, job_id, scene_name, headless, scene_loaded. On a full GPU:
+    success false, error_type "gpu_busy", gpu (free, needed, holders, loaded models).
 
     ## Examples
     ```python
     start_sim("room")
+    start_sim("room", min_free_mib=14000)
     ```
     """
     depot = _load_depot()
     if scene_name not in depot:
         return _fail(f"Scene '{scene_name}' not found in depot")
+
+    from isaac_mcp import gpu
+
+    busy = gpu.guard(min_free_mib)
+    if busy:
+        hint = (
+            "free_gpu() unloads the local LLM models and would make room."
+            if busy["fits_after_unload"]
+            else "free_gpu(end_pids=[...]) with pids from gpu_status is needed to make room."
+        )
+        message = (
+            f"GPU too full to start Isaac Sim: {busy['memory_free_mib']} MiB free, "
+            f"{busy['need_mib']} MiB needed. {hint}"
+        )
+        logger.warning("start_sim refused: %s", message)
+        return {
+            "success": False,
+            "error": message,
+            "message": message,
+            "error_type": "gpu_busy",
+            "gpu": busy,
+        }
 
     isaac_py = _find_isaac_python()
     if not isaac_py:
@@ -309,6 +358,15 @@ def start_sim(scene_name: str, headless: bool = True) -> dict:
     runner = Path(__file__).parent / "_sim_runner.py"
     if not runner.exists():
         return _fail(f"Sim runner not found at {runner}")
+
+    if not _eula_accepted():
+        message = (
+            "NVIDIA's Isaac Sim license has not been accepted on this machine. Read it "
+            "(it is linked from NVIDIA's Isaac Sim download page), then record acceptance by "
+            f"creating the file {EULA_MARKER} or setting ISAAC_MCP_EULA_ACCEPTED=1. "
+            "isaac-mcp does not accept it for you."
+        )
+        return {**_fail(message), "error_type": "license_not_accepted"}
 
     job_id = uuid.uuid4().hex[:8]
     job_dir = JOBS_DIR / job_id
@@ -335,7 +393,11 @@ def start_sim(scene_name: str, headless: bool = True) -> dict:
         getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if sys.platform == "win32" else 0
     )
     proc = subprocess.Popen(
-        cmd, stdout=log_fh, stderr=subprocess.STDOUT, creationflags=creationflags
+        cmd,
+        stdout=log_fh,
+        stderr=subprocess.STDOUT,
+        creationflags=creationflags,
+        env={**os.environ, "ISAAC_MCP_EULA_ACCEPTED": "1"},
     )
 
     _jobs[job_id] = {
@@ -1131,15 +1193,22 @@ def run_active_inference(
     cycles: int = 50,
     job_id: str = "",
 ) -> dict:
-    """Run the Laplace Active Inference controller (Variational Free Energy minimization) on saschibot or nori_a3, optionally streaming setpoints to a running Isaac Sim job_id.
+    """Run the standalone Active Inference demo script for saschibot or nori_a3 and return its log.
+
+    Honest status: the script is a kinematic demo that runs on its own. It is not connected
+    to Isaac Sim: `task` and `cycles` are not passed to it, it emits no joint targets, and
+    nothing is streamed to a job. Earlier versions returned hardcoded targets as if they had
+    been computed; that is gone. `joint_targets` is null and `streamed_to_job` false until
+    the controller is wired to the live session.
 
     robot: 'saschibot', 'nori_a3', or 'supervisor'
-    task: manipulation or navigation task name
-    cycles: number of 50 Hz control cycles
-    job_id: optional active Isaac Sim job_id to receive joint_targets via control.json
+    task: recorded in the answer only (not used by the script yet)
+    cycles: recorded in the answer only (not used by the script yet)
+    job_id: accepted for compatibility; nothing is streamed to it
 
     ## Return Format
-    Dict with success, robot, usd_scene, joint_targets, streamed_to_job, log_tail
+    Dict with success, robot, usd_scene, joint_targets (null), streamed_to_job (false),
+    not_implemented, log_tail
 
     ## Examples
     ```python
@@ -1158,7 +1227,11 @@ def run_active_inference(
     )
     if not res.get("success"):
         return _fail(res.get("error", "Active Inference execution failed"))
-    return _ok(res, f"Active Inference completed for '{robot}' ({task}).")
+    return _ok(
+        res,
+        f"Active Inference demo script ran for '{robot}'. It is not connected to Isaac Sim: "
+        "no joint targets were produced or streamed.",
+    )
 
 
 @mcp.tool(
@@ -1205,8 +1278,103 @@ def isaac_pipeline(
         dry_run=dry_run,
     )
     if not res.get("success"):
-        return _fail(res.get("error", "Pipeline operation failed"))
+        failure = _fail(res.get("error", "Pipeline operation failed"))
+        return {**res, **failure}
     return _ok(res, f"Pipeline operation '{operation}' succeeded.")
+
+
+# ---------------------------------------------------------------------------
+# GPU kicker-outer
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool(
+    annotations={
+        "readOnlyHint": True,
+        "destructiveHint": False,
+        "idempotentHint": True,
+        "openWorldHint": False,
+    }
+)
+def gpu_status(need_mib: int = 8000) -> dict:
+    """Show the GPU: memory used and free, which programs hold it, and loaded local LLM models.
+
+    Isaac Sim simulates and renders on the GPU and wants most of the card. Call this before
+    start_sim: `fits` says whether `need_mib` is free now, `fits_after_unload` whether
+    unloading the listed Ollama and LM Studio models would be enough. Each holder has a
+    `kind` (app, ollama, lmstudio, system, isaac) and `can_end`.
+
+    need_mib: memory the next run needs free (default 8000; use 14000 or more for training
+        with many environments or RTX rendering).
+
+    ## Return Format
+    Dict with success, available, name, memory_used_mib, memory_total_mib, memory_free_mib,
+    need_mib, fits, reclaimable_mib, fits_after_unload, holders, ollama_models,
+    lmstudio_models, note
+
+    ## Examples
+    ```python
+    gpu_status()
+    gpu_status(need_mib=16000)
+    ```
+    """
+    from isaac_mcp import gpu
+
+    report = gpu.status(need_mib)
+    if not report["available"]:
+        return {**_fail(report["note"]), **report}
+    return _ok(
+        report,
+        f"{report['memory_free_mib']} of {report['memory_total_mib']} MiB free; "
+        f"{'enough' if report['fits'] else 'NOT enough'} for {need_mib} MiB.",
+    )
+
+
+@mcp.tool(
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "idempotentHint": False,
+        "openWorldHint": False,
+    }
+)
+def free_gpu(
+    unload_models: bool = True,
+    end_pids: list[int] | None = None,
+    need_mib: int = 8000,
+) -> dict:
+    """Kick other programs off the GPU so Isaac Sim has room.
+
+    Unloads the models Ollama and LM Studio have loaded (the apps keep running and reload a
+    model on its next use) and ends the programs named in `end_pids`. Ending a program
+    closes it without saving, so name only pids the user agreed to close. A pid is refused
+    unless gpu_status lists it with can_end true: system processes, Ollama, LM Studio and
+    this server's own Isaac processes are never ended.
+
+    unload_models: unload Ollama and LM Studio models. Default true.
+    end_pids: pids from gpu_status to end. Default none.
+    need_mib: the memory target; the answer's `fits` says whether it is free afterwards.
+
+    ## Return Format
+    Dict with success, unloaded, unload_failed, ended, refused, freed_mib, fits, before, after
+
+    ## Examples
+    ```python
+    free_gpu()
+    free_gpu(unload_models=False, end_pids=[16232])
+    ```
+    """
+    from isaac_mcp import gpu
+
+    report = gpu.free(unload_models=unload_models, end_pids=end_pids, need_mib=need_mib)
+    if "error" in report:
+        return {**_fail(report["error"]), **report}
+    report["message"] = (
+        f"Freed {report['freed_mib']} MiB: unloaded {len(report['unloaded'])} model(s), "
+        f"ended {len(report['ended'])} program(s), refused {len(report['refused'])}. "
+        f"{'Enough' if report['fits'] else 'Still NOT enough'} for {need_mib} MiB."
+    )
+    return report
 
 
 def main():

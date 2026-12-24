@@ -11,6 +11,8 @@ logs/
 *.bak
 *.bak-*
 .venv-isaac311/
+.venv-isaac312/
+.isaac-eula-accepted
 jobs/
 scenes/.depot/
 isaac_install.log

@@ -8,9 +8,18 @@
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-isaac-mcp bridges NVIDIA Isaac Sim and Isaac Lab with the MCP ecosystem. Load USD scenes, spawn robots and objects, start and stop GPU-accelerated physics, stream state tensors, and control actuators — all through MCP tools. The server manages a scene depot, a job queue, and supports both Isaac Sim GUI and Isaac Lab headless modes.
+isaac-mcp bridges NVIDIA Isaac Sim and Isaac Lab with the MCP ecosystem. Load USD scenes, spawn robots and objects, start and stop GPU-accelerated physics, stream state tensors, and control actuators - all through MCP tools. The server manages a scene depot, a job queue, and supports both Isaac Sim GUI and Isaac Lab headless modes.
 
 Built for high-throughput training and evaluation workflows: isaac-mcp can serve as the simulator backend for reinforcement learning rollouts (ros-mcp reward feedback), domain-randomized scene generation, and parallel GPU-accelerated policy evaluation.
+
+> **Honest status (2026-12-24): under reconstruction.** The paragraphs above describe the
+> goal, not what works today. No simulation is proven to run on the current Isaac Sim
+> (6.3) yet, models cannot be placed on a stage, and the Active Inference tool is a
+> standalone demo that is not connected to the simulator. What does work and is tested:
+> the scene depot, job bookkeeping, the URDF to USD converter, and the GPU kicker-outer
+> (see who holds the graphics card and make room for Isaac). Tools that are not finished
+> say `not_implemented` instead of pretending. Plan and progress:
+> [docs/superpowers/specs/2026-12-24-isaac-workbench-design.md](docs/superpowers/specs/2026-12-24-isaac-workbench-design.md).
 
 ## Table of Contents
 
@@ -39,10 +48,10 @@ uv run python -m isaac_mcp
 
 | # | Tool | Description |
 |---|------|-------------|
-| 1 | `sim_status` | Health check — Isaac Sim availability, GPU status, active jobs |
+| 1 | `sim_status` | Health check - Isaac Sim availability, GPU status, active jobs |
 | 2 | `load_scene` | Load a USD scene file into the scene depot |
-| 3 | `spawn_model` | Spawn a robot or object into the active scene |
-| 4 | `start_sim` | Start physics stepping (GUI or headless) |
+| 3 | `spawn_model` | Stage a model file beside a depot scene. Does NOT place it on the stage yet (`on_stage: false`) |
+| 4 | `start_sim` | Start Isaac Sim on a depot scene (GUI or headless). Refuses with `gpu_busy` when the card is too full, and until NVIDIA's license is accepted |
 | 5 | `stop_sim` | Stop physics stepping |
 | 6 | `get_state` | Read rigid body states, joint states, contact tensors |
 | 7 | `apply_control` | Apply joint efforts, position targets, or PD control |
@@ -50,7 +59,7 @@ uv run python -m isaac_mcp
 | 9 | `list_jobs` | List active and completed simulation jobs |
 | 10 | `agentic_sim_workflow` | Multi-step Isaac workflow via LLM sampling |
 | 11 | `natural_language_control` | Control the sim via natural language ("open the gripper") |
-| 12 | `analyze_sim_state` | Physics diagnostics — contact forces, torque limits, stability |
+| 12 | `analyze_sim_state` | Physics diagnostics - contact forces, torque limits, stability |
 | 13 | `analyze_sim_logs` | Parse Isaac Sim / Omniverse logs for GPU errors and warnings |
 | 14 | `discover_model` | Search and download USD assets from GitHub |
 | 15 | `isaac_shutdown` | Stop active sims and terminate the server (confirmed=true) |
@@ -58,8 +67,10 @@ uv run python -m isaac_mcp
 | 17 | `show_scenes_card` | Prefab card: scene depot contents |
 | 18 | `show_jobs_card` | Prefab card: active + completed jobs |
 | 19 | `convert_urdf_to_usd` | Pure-Python URDF -> simulation-ready OpenUSD (`.usda`) converter with full FK & PhysX/Newton schemas |
-| 20 | `run_active_inference` | Laplace Active Inference (VFE/EFE) controller for `saschibot` and `nori_a3` with live job streaming |
-| 21 | `isaac_pipeline` | 10-stage CAD -> OpenUSD -> Isaac Lab / Newton -> ROS 2 -> Active Inference pipeline & SOTA VLA models |
+| 20 | `run_active_inference` | Runs the standalone Active Inference demo script for `saschibot` or `nori_a3` and returns its log. Not connected to Isaac Sim: no joint targets, no streaming |
+| 21 | `isaac_pipeline` | Lists the 10 reference pipeline scripts and model families. `run_stage` only runs the three Active Inference demos; other stages answer `not_run` |
+| 22 | `gpu_status` | The graphics card: memory free and used, which programs hold it, loaded Ollama and LM Studio models, and whether Isaac fits |
+| 23 | `free_gpu` | Kick-out: unload local LLM models (apps keep running) and end the programs you name. Never ends system processes |
 
 [Full tool reference →](docs/TOOLS.md)
 
@@ -138,5 +149,5 @@ Copy `.env.example` to `.env`:
 
 ## Footnotes
 
-[^1]: **Isaac Sim** — NVIDIA's robotics simulation platform built on Omniverse. GPU-accelerated physics, ray-tracing rendering, and USD scene graph. [developer.nvidia.com/isaac-sim](https://developer.nvidia.com/isaac-sim)
-[^2]: **USD** — Universal Scene Description. Pixar's open 3D scene interchange format, used by Isaac Sim as the native scene format.
+[^1]: **Isaac Sim** - NVIDIA's robotics simulation platform built on Omniverse. GPU-accelerated physics, ray-tracing rendering, and USD scene graph. [developer.nvidia.com/isaac-sim](https://developer.nvidia.com/isaac-sim)
+[^2]: **USD** - Universal Scene Description. Pixar's open 3D scene interchange format, used by Isaac Sim as the native scene format.

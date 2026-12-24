@@ -3,6 +3,14 @@
 Distilled from the fleet robotics research session (October 24, 2026).
 Engineered for **RTX 4090 / WSL2 Linux** running NVIDIA Isaac Lab + ROS 2 Humble/Jazzy.
 
+> **Honest status (2026-12-24).** These are reference scripts, not a verified pipeline.
+> None of them has a recorded successful end-to-end run on this machine.
+> `03_isaac_lab_runner.py` builds the environment and the PPO config but does NOT train
+> (the training call is commented out). `07` to `09` are standalone kinematic demos that
+> are not connected to Isaac Sim. Scripts `11` (Genie 4) and `12` (Cosmos) were removed:
+> they produced numbers by arithmetic and called no world model. Plan and progress:
+> [docs/superpowers/specs/2026-12-24-isaac-workbench-design.md](../docs/superpowers/specs/2026-12-24-isaac-workbench-design.md).
+
 ---
 
 ## 🏗️ Architecture Stack
@@ -22,9 +30,7 @@ flowchart TD
     end
 
     subgraph Dojo ["World Model Dojo & Physics Verification"]
-        Genie4["DeepMind Genie 4 Evaluator (11_genie4_world_model_evaluator.py)"]
         MuJoCo["MuJoCo Closed Loop (10_mujoco_active_inference_closed_loop.py)"]
-        Genie4 -->|VFE Anomaly & Slip/Obstacle Rollout| MuJoCo
         MuJoCo --> Cognitive
     end
 
@@ -53,8 +59,6 @@ flowchart TD
 | [`08_nori_a3_active_inference_arm.py`](file:///D:/Dev/repos/isaac-mcp/pipeline/08_nori_a3_active_inference_arm.py) | 7-DoF Active Inference Arm Controller for `norirobotics a3`: singularity-free compliant reaching via VFE gradient descent. |
 | [`09_saschibot_active_inference_arm_lift.py`](file:///D:/Dev/repos/isaac-mcp/pipeline/09_saschibot_active_inference_arm_lift.py) | Whole-body Active Inference controller for `saschibot`: harmonizes prismatic lift (m) and revolute arm (rad) degrees of freedom. |
 | [`10_mujoco_active_inference_closed_loop.py`](file:///D:/Dev/repos/isaac-mcp/pipeline/10_mujoco_active_inference_closed_loop.py) | Closed-loop MuJoCo 3.x physics verification of Laplace Active Inference whole-body bimanual + telescopic column control on `saschirob.xml`. |
-| [`11_genie4_world_model_evaluator.py`](file:///D:/Dev/repos/isaac-mcp/pipeline/11_genie4_world_model_evaluator.py) | Interactive Google DeepMind Genie 4 World Model Evaluator: prompt-steered sensory rollouts, dynamic domain randomization, and physical plausibility gating. |
-| [`12_cosmos_world_foundation_runner.py`](file:///D:/Dev/repos/isaac-mcp/pipeline/12_cosmos_world_foundation_runner.py) | NVIDIA Cosmos World Foundation Model (WFM) Runner: single GPU time-sliced or dual-GPU (RTX 4090 + 16GB eGPU) concurrent action-conditioned rollouts. |
 | [`config/ros2_control.urdf.xacro`](file:///D:/Dev/repos/isaac-mcp/pipeline/config/ros2_control.urdf.xacro) | Modular `ros2_control` hardware interface configuration for Wheeled Telescoping Bimanual (`saschirob` / `Nori A3`) Feetech STS bus + diff-drive + IMU. |
 | [`config/ros2_controllers.yaml`](file:///D:/Dev/repos/isaac-mcp/pipeline/config/ros2_controllers.yaml) | 200 Hz Controller Manager configuration (`diff_drive_controller`, `lift_controller`, `left_arm_controller`, `right_arm_controller`, grippers). |
 
@@ -90,25 +94,7 @@ python 04_rsl_rl_policy_export.py \
   --output ./exported/policy.pt
 ```
 
-### 5. Evaluate in DeepMind Genie 4 World Model Dojo
-```bash
-py 11_genie4_world_model_evaluator.py \
-  --prompt "Wet tiled corridor with an unexpected moving cart" \
-  --horizon 32 \
-  --dt 0.02
-```
-
-### 6. Run Local NVIDIA Cosmos WFM (Single or Dual-GPU)
-```bash
-# Dual-GPU concurrent (GPU 0 = 4090 24GB Physics, GPU 1 = 16GB eGPU Cosmos WFM)
-py 12_cosmos_world_foundation_runner.py \
-  --prompt "Medieval stone courtyard with torchlit stone paving" \
-  --gpu-physics 0 \
-  --gpu-wfm 1 \
-  --quant fp8
-```
-
-### 7. Launch ROS 2 Real-Time Control & Safety Watchdog
+### 5. Launch ROS 2 Real-Time Control & Safety Watchdog
 ```bash
 # Terminal 1: Safety Watchdog
 ros2 run fleet_robotics 06_hardware_watchdog

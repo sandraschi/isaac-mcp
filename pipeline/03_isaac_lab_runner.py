@@ -146,7 +146,7 @@ def main():
 
     print("[INFO] Setting up RSL-RL OnPolicyRunner (PPO)...")
     # PPO hyperparameters tuned for quadruped/bipedal agility
-    ppo_runner_cfg = {
+    ppo_runner_cfg = {  # noqa: F841 - only used by the disabled runner call below
         "algorithm": {
             "clip_param": 0.2,
             "desired_kl": 0.01,
@@ -177,8 +177,12 @@ def main():
 
     # runner = OnPolicyRunner(env, ppo_runner_cfg, log_dir="./logs/rsl_rl", device="cuda:0")
     # runner.learn(num_learning_iterations=args_cli.max_iterations, init_at_random_ep_len=True)
+    # Honest status: the two lines above are commented out, so NO training happens here.
+    # This script only builds the environment and the PPO config. It used to print a
+    # success line at this point, which read as a finished training run.
     print(
-        f"[SUCCESS] Setup validated for Isaac Lab + RSL-RL on RTX 4090. Environments: {args_cli.num_envs}"
+        f"[NOT RUN] Training was NOT started (runner.learn is disabled). Only the environment "
+        f"({args_cli.num_envs} envs) and the PPO config were built."
     )
 
     env.close()

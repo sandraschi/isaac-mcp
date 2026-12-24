@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { API_BASE } from "../lib/api";
 
 interface Job {
@@ -19,6 +20,10 @@ export default function Simulations() {
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState("");
+  const [startNote, setStartNote] = useState<{
+    text: string;
+    gpu: boolean;
+  } | null>(null);
 
   const fetchJobs = useCallback(async () => {
     try {
@@ -42,11 +47,23 @@ export default function Simulations() {
 
   const handleStart = async () => {
     if (!sceneName) return;
-    await fetch(`${API_BASE}/api/jobs/start`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scene_name: sceneName }),
-    });
+    setStartNote(null);
+    try {
+      const r = await fetch(`${API_BASE}/api/jobs/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scene_name: sceneName }),
+      });
+      const data = await r.json();
+      // A refused start used to vanish silently; say why, and where to fix it.
+      if (!data.success)
+        setStartNote({
+          text: data.message || data.error || "The simulation did not start.",
+          gpu: data.error_type === "gpu_busy",
+        });
+    } catch (e) {
+      setStartNote({ text: `Could not reach the backend: ${e}`, gpu: false });
+    }
     fetchJobs();
   };
 
@@ -102,6 +119,19 @@ export default function Simulations() {
             Start
           </button>
         </div>
+        {startNote && (
+          <div
+            className="mt-3 p-3 rounded-lg border border-amber-500 bg-amber-950 text-sm text-amber-100"
+            data-testid="sim-start-note"
+          >
+            <p>{startNote.text}</p>
+            {startNote.gpu && (
+              <Link to="/gpu" className="underline font-medium">
+                Open the GPU page to make room
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3 mb-4">

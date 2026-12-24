@@ -234,9 +234,89 @@ class TestRoboticsPipelineTools:
         res_s = run_active_inference(robot="saschibot", task="bimanual_reach", cycles=10)
         assert res_s["success"] is True
         assert res_s["usd_scene"] == "saschibot_sim"
-        assert "lift_stage3" in res_s["joint_targets"]
+        assert res_s["log_tail"], "the demo script's real output is returned"
 
         res_n = run_active_inference(robot="nori_a3", task="countertop_grasp", cycles=10)
         assert res_n["success"] is True
         assert res_n["usd_scene"] == "nori_a3_sim"
-        assert "left_arm_joint1" in res_n["joint_targets"]
+
+
+class TestNoFakeSuccess:
+    """The truth pass: tools must not claim work they did not do."""
+
+    def test_active_inference_invents_no_joint_targets(self, empty_depot):
+        import isaac_mcp.server as srv
+
+        job_dir = srv.JOBS_DIR / "livejob1"
+        job_dir.mkdir(parents=True)
+        res = srv.run_active_inference(robot="saschibot", job_id="livejob1")
+        assert res["joint_targets"] is None
+        assert res["streamed_to_job"] is False
+        assert "not_implemented" in res
+        # Hardcoded targets used to be written into a running job's control file.
+        assert not (job_dir / "control.json").exists()
+
+    def test_spawn_model_says_it_is_not_on_stage(self, empty_depot, tmp_path):
+        from isaac_mcp.server import load_scene, spawn_model
+
+        scene_file = tmp_path / "room.usda"
+        scene_file.write_text("#usda 1.0\n()")
+        model_file = tmp_path / "arm.usda"
+        model_file.write_text("#usda 1.0\n()")
+        load_scene(uri=str(scene_file), name="room")
+
+        res = spawn_model(uri=str(model_file), name="arm", scene="room")
+        assert res["success"] is True
+        assert res["staged"] is True
+        assert res["on_stage"] is False
+        assert "not_implemented" in res
+        assert "NOT on the stage" in res["message"]
+
+    def test_pipeline_stage_that_was_not_run_is_not_a_success(self):
+        from isaac_mcp.server import isaac_pipeline
+
+        res = isaac_pipeline(operation="run_stage", stage="03_isaac_lab_runner", dry_run=False)
+        assert res["success"] is False
+        assert res["status"] == "not_run"
+        assert "NOT run" in res["error"]
+
+    def test_fake_world_model_stages_are_gone(self):
+        from isaac_mcp.robotics_pipeline import PIPELINE_DIR, PIPELINE_STAGES
+
+        assert not list(PIPELINE_DIR.glob("11_*")) and not list(PIPELINE_DIR.glob("12_*"))
+        assert not any(k.startswith(("11_", "12_")) for k in PIPELINE_STAGES)
+
+    def test_lab_runner_script_no_longer_prints_success(self):
+        from isaac_mcp.robotics_pipeline import PIPELINE_DIR
+
+        text = (PIPELINE_DIR / "03_isaac_lab_runner.py").read_text(encoding="utf-8")
+        assert "[SUCCESS]" not in text
+        assert "[NOT RUN]" in text
+
+    def test_runner_marks_completed_only_on_clean_exit(self):
+        import ast
+        from pathlib import Path as _Path
+
+        import isaac_mcp
+
+        source = (_Path(isaac_mcp.__file__).parent / "_sim_runner.py").read_text(encoding="utf-8")
+        tries = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Try) and n.finalbody]
+        outer = max(tries, key=lambda n: n.end_lineno - n.lineno)
+        assert "completed.txt" in ast.unparse(outer.orelse)
+        assert "completed.txt" not in "".join(ast.unparse(s) for s in outer.finalbody)
+
+    def test_start_refused_until_license_is_accepted(self, empty_depot, tmp_path, monkeypatch):
+        import isaac_mcp.server as srv
+        from isaac_mcp import gpu
+
+        scene_file = tmp_path / "room.usda"
+        scene_file.write_text("#usda 1.0\n()")
+        srv.load_scene(uri=str(scene_file), name="room")
+        monkeypatch.setattr(gpu, "guard", lambda min_free_mib: None)
+        monkeypatch.setattr(srv, "_find_isaac_python", lambda: tmp_path / "python.exe")
+        monkeypatch.setattr(srv, "_eula_accepted", lambda: False)
+
+        res = srv.start_sim(scene_name="room")
+        assert res["success"] is False
+        assert res["error_type"] == "license_not_accepted"
+        assert not any(srv.JOBS_DIR.iterdir()), "no job may be created"

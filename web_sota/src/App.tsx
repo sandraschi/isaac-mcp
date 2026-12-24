@@ -8,8 +8,10 @@ import {
 } from "react-router-dom";
 import { useZoom } from "./hooks/useZoom";
 import { API_BASE } from "./lib/api";
+import Apps from "./pages/Apps";
 import Chat from "./pages/Chat";
 import Dashboard from "./pages/Dashboard";
+import Gpu from "./pages/Gpu";
 import Help from "./pages/Help";
 import Inbox from "./pages/Inbox";
 import Logging from "./pages/Logging";
@@ -24,6 +26,7 @@ const navItems = [
   { to: "/", label: "Dashboard", icon: "🏠" },
   { to: "/setup", label: "Setup", icon: "🧭" },
   { to: "/simulations", label: "Simulations", icon: "🎮" },
+  { to: "/gpu", label: "GPU", icon: "⚡" },
   { to: "/models", label: "Models", icon: "📦" },
   { to: "/inbox", label: "Inbox", icon: "📥" },
   { to: "/tools", label: "Tools", icon: "🛠️" },
@@ -36,6 +39,56 @@ const navItems = [
 ];
 
 type BackendStatus = "unknown" | "ready" | "error";
+
+interface GpuCard {
+  available: boolean;
+  memory_free_mib?: number;
+  fits: boolean;
+}
+
+/** Free GPU memory at a glance; amber when Isaac Sim would not fit. Opens the GPU page. */
+function GpuChip() {
+  const [card, setCard] = useState<GpuCard | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const r = await fetch(`${API_BASE}/api/gpu/card`);
+        if (!cancelled && r.ok) setCard(await r.json());
+      } catch {
+        if (!cancelled) setCard(null);
+      }
+    };
+    poll();
+    const iv = setInterval(poll, 15000);
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+    };
+  }, []);
+
+  if (!card?.available) return null;
+  const free = ((card.memory_free_mib ?? 0) / 1024).toFixed(1);
+  return (
+    <NavLink
+      to="/gpu"
+      className={`mx-2 mb-4 px-3 py-2 rounded-lg border text-sm ${
+        card.fits
+          ? "border-slate-600 text-slate-200 hover:bg-slate-800"
+          : "border-amber-500 bg-amber-950 text-amber-100 hover:bg-amber-900"
+      }`}
+      data-testid="gpu-chip"
+      title={
+        card.fits
+          ? "Enough GPU memory for Isaac Sim"
+          : "GPU too full for Isaac Sim. Open to make room."
+      }
+    >
+      GPU: {free} GB free{card.fits ? "" : " - make room"}
+    </NavLink>
+  );
+}
 
 function Sidebar({
   backendStatus,
@@ -69,6 +122,7 @@ function Sidebar({
           {zoomPct}%
         </span>
       </div>
+      <GpuChip />
       <div className="flex flex-col gap-1">
         {navItems.map((item) => (
           <NavLink
@@ -169,6 +223,7 @@ function Shell() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="/simulations" element={<Simulations />} />
+          <Route path="/gpu" element={<Gpu />} />
           <Route path="/models" element={<Models />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="/tools" element={<Tools />} />

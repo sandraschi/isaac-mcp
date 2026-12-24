@@ -1,4 +1,4 @@
-# isaac-mcp — Agent Instructions
+# isaac-mcp - Agent Instructions
 
 ## Overview
 Isaac-mcp wraps NVIDIA Isaac Sim / Isaac Lab behind an MCP interface.
@@ -6,12 +6,25 @@ The server checks for `omni.isaac.core` availability and launches Isaac Sim
 as a subprocess via its bundled `python.sh`.
 
 ## Environment Variables
-- `ISAAC_SIM_PATH` — Path to Isaac Sim install (e.g. `C:/Program Files/NVIDIA/Isaac Sim`)
+- `ISAAC_SIM_PATH` - Path to Isaac Sim install (e.g. `C:/Program Files/NVIDIA/Isaac Sim`)
   Auto-detected from common install locations if not set.
-- `ISAAC_MCP_SCENES_DIR` — Custom scene depot directory (default: `./scenes/`)
-- `ISAAC_MCP_JOBS_DIR` — Custom jobs directory (default: `./jobs/`)
+- `ISAAC_MCP_SCENES_DIR` - Custom scene depot directory (default: `./scenes/`)
+- `ISAAC_MCP_JOBS_DIR` - Custom jobs directory (default: `./jobs/`)
 
-## Available Tools (21)
+## Honest status (2026-12-24)
+The repo is being rebuilt from a facade into a real Isaac Sim workbench. Read
+`docs/superpowers/specs/2026-12-24-isaac-workbench-design.md` before working here: it has
+the plan, the list of things that were fake, and a progress table that only marks a row
+done when there is evidence. Rule for every agent: no tool, script or page may report
+success for work it did not do. Unfinished things answer `not_implemented`.
+As of this date no simulation is proven to run on Isaac Sim 6.3.
+
+### GPU Tools (2)
+gpu_status, free_gpu. `start_sim` refuses with `error_type: gpu_busy` when less than
+`min_free_mib` is free; call `free_gpu` first. Never pass `end_pids` the user did not
+agree to close.
+
+## Available Tools (23, including the 2 GPU tools above)
 ### Sim Tools (10)
 sim_status, load_scene, spawn_model, start_sim, stop_sim, get_state,
 apply_control, list_scenes, list_jobs, isaac_shutdown
@@ -27,8 +40,8 @@ analyze_sim_logs, discover_model
 show_sim_status_card, show_scenes_card, show_jobs_card
 
 ## Twin OpenUSD Stages (`scenes/`)
-- `scenes/saschibot_sim.usda` — 30-link, 29-joint Wheeled Telescoping Bimanual (`rust-saschirob-mcp`) with full rest-pose FK, 4-caster support polygon, and `PhysicsDriveAPI`.
-- `scenes/nori_a3_sim.usda` — 46-link, 45-joint Nori Robotics A3 (`norirobotics-mcp`) with full rest-pose FK, oriented STL proxy collision boxes, and `PhysicsDriveAPI`.
+- `scenes/saschibot_sim.usda` - 30-link, 29-joint Wheeled Telescoping Bimanual (`rust-saschirob-mcp`) with full rest-pose FK, 4-caster support polygon, and `PhysicsDriveAPI`.
+- `scenes/nori_a3_sim.usda` - 46-link, 45-joint Nori Robotics A3 (`norirobotics-mcp`) with full rest-pose FK, oriented STL proxy collision boxes, and `PhysicsDriveAPI`.
 
 ## 10-Stage Robotics Pipeline (`pipeline/`)
 See `pipeline/README.md` for `01_cad_to_usd_blender.py` through `10_mujoco_active_inference_closed_loop.py`.

@@ -7,7 +7,6 @@ Active Inference control.
 
 from __future__ import annotations
 
-import json
 import math
 import re
 import subprocess
@@ -441,52 +440,30 @@ def run_active_inference_twin(
     )
     tail = [line.strip() for line in proc.stdout.splitlines() if line.strip()][-10:]
 
-    # Produce deterministic final joint targets for Isaac job streaming if requested
-    if usd_scene == "saschibot_sim":
-        joint_targets = {
-            "lift_stage3": 0.38,
-            "left_shoulder_pan": 0.12,
-            "left_shoulder_lift": -0.32,
-            "left_elbow": -0.78,
-            "left_wrist_pitch": 0.36,
-            "right_shoulder_pan": -0.12,
-            "right_shoulder_lift": -0.32,
-            "right_elbow": -0.78,
-            "right_wrist_pitch": 0.36,
-        }
-    else:
-        joint_targets = {
-            "lift_top_joint": 0.40,
-            "left_arm_joint1": 0.15,
-            "left_arm_joint2": 0.42,
-            "left_arm_joint3": -0.10,
-            "left_arm_joint4": -0.85,
-            "left_arm_joint5": 0.08,
-            "left_arm_joint6": 0.35,
-            "left_arm_joint7": 0.0,
-        }
-
-    streamed_to_job = False
-    if job_id and jobs_dir:
-        job_dir = jobs_dir / job_id
-        if job_dir.exists():
-            (job_dir / "control.json").write_text(
-                json.dumps(joint_targets, indent=2), encoding="utf-8"
-            )
-            streamed_to_job = True
-
-    return {
+    # The demo scripts print a log and nothing else: they emit no joint targets. Hardcoded
+    # targets used to be returned here (and written to a running job's control.json) as if
+    # the controller had computed them. Nothing is invented or streamed any more.
+    result: dict[str, Any] = {
         "success": proc.returncode == 0,
         "robot": robot_key,
         "usd_scene": usd_scene,
         "task": task,
         "cycles": cycles,
         "script": str(script_path),
-        "joint_targets": joint_targets,
-        "streamed_to_job": streamed_to_job,
+        "returncode": proc.returncode,
+        "joint_targets": None,
+        "streamed_to_job": False,
         "job_id": job_id or None,
+        "not_implemented": (
+            "connecting the controller to Isaac Sim: the script ignores task and cycles, "
+            "emits no joint targets, and nothing is streamed to a job"
+        ),
         "log_tail": tail,
     }
+    if proc.returncode != 0:
+        err_tail = [line.strip() for line in proc.stderr.splitlines() if line.strip()][-5:]
+        result["error"] = f"Demo script exited with {proc.returncode}: " + " | ".join(err_tail)
+    return result
 
 
 def inspect_or_run_pipeline(
@@ -559,10 +536,17 @@ def inspect_or_run_pipeline(
                 "returncode": proc.returncode,
                 "output_tail": proc.stdout.splitlines()[-12:],
             }
+        # Not run: these stages need Blender, Isaac Lab or ROS 2, which this server does
+        # not launch yet. Reporting success here would claim work that did not happen.
         return {
-            "success": True,
+            "success": False,
+            "status": "not_run",
             "stage": stage,
-            "note": "Stage requires external runtime (Blender / Isaac Lab / ROS 2); command prepared.",
+            "error": (
+                f"Stage '{stage}' was NOT run: it needs an external runtime "
+                "(Blender / Isaac Lab / ROS 2) that isaac-mcp does not launch yet."
+            ),
+            "not_implemented": "launching this stage from the server",
             "command": [sys.executable, str(script)],
         }
 
