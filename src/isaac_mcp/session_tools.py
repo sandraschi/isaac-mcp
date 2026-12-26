@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 import mcp.types as mt
-from fastmcp.tools.tool import ToolResult
+from fastmcp.tools import ToolResult
 
 from isaac_mcp import session
 

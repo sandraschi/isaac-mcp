@@ -30,6 +30,7 @@ import threading
 import time
 import traceback
 from pathlib import Path
+from typing import Any
 
 MAX_REQUEST = 1_000_000
 CAMERA_ROOT = "/McpSession"
@@ -153,8 +154,8 @@ class Session:
         self.realtime = realtime
         self.scene: str | None = None
         self.robots: dict = {}
-        self.camera = None
-        self.sensor = None
+        self.camera: Any = None
+        self.sensor: Any = None
         self.camera_eye = [2.6, -2.6, 1.7]
         self.camera_target = [0.0, 0.0, 0.7]
         self.recording: dict | None = None
@@ -930,8 +931,9 @@ class Session:
 
     def cmd_robot_move(self, robot=None, joints=None, **_) -> dict:
         """Position targets. Joints not named keep the target they have."""
+        joints = joints or {}
         r = self._robot(robot)
-        idx, values = self._dofs(r, joints or {})
+        idx, values = self._dofs(r, joints)
         self._within_limits(r, idx, values)
         back = [i for i, k in zip(idx, joints, strict=True) if k in r["velocity"]]
         if back:
@@ -944,8 +946,9 @@ class Session:
 
     def cmd_robot_drive(self, robot=None, joints=None, **_) -> dict:
         """Speed targets, for wheels: the joint keeps turning until told otherwise."""
+        joints = joints or {}
         r = self._robot(robot)
-        idx, values = self._dofs(r, joints or {})
+        idx, values = self._dofs(r, joints)
         r["art"].switch_dof_control_mode("velocity", dof_indices=idx)
         r["art"].set_dof_velocity_targets([values], dof_indices=idx)
         r["velocity"].update({k: float(v) for k, v in joints.items()})
@@ -953,8 +956,9 @@ class Session:
 
     def cmd_robot_teleport(self, robot=None, joints=None, **_) -> dict:
         """Put joints there at once, without moving through the space between."""
+        joints = joints or {}
         r = self._robot(robot)
-        idx, values = self._dofs(r, joints or {})
+        idx, values = self._dofs(r, joints)
         self._within_limits(r, idx, values)
         r["art"].set_dof_positions([values], dof_indices=idx)
         r["art"].set_dof_velocities([[0.0] * len(idx)], dof_indices=idx)
@@ -1003,6 +1007,8 @@ class Session:
 
     def _record_row(self) -> None:
         rec = self.recording
+        if rec is None:
+            return
         try:
             art = rec["robot"]["art"]
             row = [round(self.sim_time(), 5)]
@@ -1174,8 +1180,9 @@ class Session:
         else:
             raise CommandError("mode must be rgb or depth")
         buffer = io.BytesIO()
-        Image.fromarray(image).save(buffer, "JPEG", quality=max(30, min(int(quality), 95)))
-        return {**info, "width": image.shape[1], "height": image.shape[0]}, buffer.getvalue()
+        picture = Image.fromarray(image)
+        picture.save(buffer, "JPEG", quality=max(30, min(int(quality), 95)))
+        return {**info, "width": picture.width, "height": picture.height}, buffer.getvalue()
 
     # -- assets --
 
