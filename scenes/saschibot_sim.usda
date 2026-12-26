@@ -37,6 +37,18 @@ def Xform "World"
         # The collision boxes are rough proxies that overlap at rest. With
         # self-collision on they shove the arms to their limits.
         bool physxArticulation:enabledSelfCollisions = false
+
+        # The casters are welded on, so they cannot roll. Letting them slide is the
+        # nearest thing: with normal friction they hold the robot like brakes.
+        def Material "CasterRoll" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0
+            float physics:dynamicFriction = 0
+            float physics:restitution = 0
+            uniform token physxMaterial:frictionCombineMode = "min"
+        }
         def Xform "base_link" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
@@ -266,9 +278,12 @@ def Xform "World"
             float physics:mass = 0.3500
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Sphere "geom_0" (
-                prepend apiSchemas = ["PhysicsCollisionAPI"]
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
             )
             {
+                rel material:binding:physics = </World/Saschibot/CasterRoll> (
+                    bindMaterialAs = "weakerThanDescendants"
+                )
                 double radius = 0.0400
                 color3f[] primvars:displayColor = [(0.090, 0.090, 0.110)]
                 double3 xformOp:translate = (0.0000, 0.0000, 0.0000)
@@ -286,9 +301,12 @@ def Xform "World"
             float physics:mass = 0.3500
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Sphere "geom_0" (
-                prepend apiSchemas = ["PhysicsCollisionAPI"]
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
             )
             {
+                rel material:binding:physics = </World/Saschibot/CasterRoll> (
+                    bindMaterialAs = "weakerThanDescendants"
+                )
                 double radius = 0.0400
                 color3f[] primvars:displayColor = [(0.090, 0.090, 0.110)]
                 double3 xformOp:translate = (0.0000, 0.0000, 0.0000)
@@ -306,9 +324,12 @@ def Xform "World"
             float physics:mass = 0.3500
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Sphere "geom_0" (
-                prepend apiSchemas = ["PhysicsCollisionAPI"]
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
             )
             {
+                rel material:binding:physics = </World/Saschibot/CasterRoll> (
+                    bindMaterialAs = "weakerThanDescendants"
+                )
                 double radius = 0.0400
                 color3f[] primvars:displayColor = [(0.090, 0.090, 0.110)]
                 double3 xformOp:translate = (0.0000, 0.0000, 0.0000)
@@ -326,9 +347,12 @@ def Xform "World"
             float physics:mass = 0.3500
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Sphere "geom_0" (
-                prepend apiSchemas = ["PhysicsCollisionAPI"]
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
             )
             {
+                rel material:binding:physics = </World/Saschibot/CasterRoll> (
+                    bindMaterialAs = "weakerThanDescendants"
+                )
                 double radius = 0.0400
                 color3f[] primvars:displayColor = [(0.090, 0.090, 0.110)]
                 double3 xformOp:translate = (0.0000, 0.0000, 0.0000)
@@ -945,7 +969,7 @@ def Xform "World"
         def Scope "Joints"
         {
         def PhysicsRevoluteJoint "wheel_L_spin" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/base_link>
@@ -959,10 +983,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 35.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "wheel_R_spin" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/base_link>
@@ -976,6 +1002,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 35.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "caster_0_fixed"
@@ -1029,7 +1057,7 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "lift_stage2" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage1>
@@ -1045,10 +1073,12 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 20000.0
             float drive:linear:physics:damping = 2000.0
+            float drive:linear:physics:targetPosition = 0.175
+            float state:linear:physics:position = 0.175
         }
 
         def PhysicsPrismaticJoint "lift_stage3" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage1>
@@ -1064,6 +1094,8 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 20000.0
             float drive:linear:physics:damping = 2000.0
+            float drive:linear:physics:targetPosition = 0.35
+            float state:linear:physics:position = 0.35
         }
 
         def PhysicsFixedJoint "head_fixed"
@@ -1087,7 +1119,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_shoulder_pan" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage3>
@@ -1103,10 +1135,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 6.875
+            float state:angular:physics:position = 6.875
         }
 
         def PhysicsRevoluteJoint "left_shoulder_lift" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_shoulder_pan_link>
@@ -1122,10 +1156,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = -25.783
+            float state:angular:physics:position = -25.783
         }
 
         def PhysicsRevoluteJoint "left_elbow" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_shoulder_lift_link>
@@ -1141,10 +1177,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = -48.702
+            float state:angular:physics:position = -48.702
         }
 
         def PhysicsRevoluteJoint "left_wrist_pitch" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_elbow_link>
@@ -1160,10 +1198,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 22.919
+            float state:angular:physics:position = 22.919
         }
 
         def PhysicsRevoluteJoint "left_wrist_roll" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_wrist_pitch_link>
@@ -1179,10 +1219,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "left_flange" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_wrist_roll_link>
@@ -1198,6 +1240,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "left_palm_fixed"
@@ -1211,7 +1255,7 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "left_finger_l" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_palm>
@@ -1227,10 +1271,12 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 2000.0
             float drive:linear:physics:damping = 120.0
+            float drive:linear:physics:targetPosition = 0.02
+            float state:linear:physics:position = 0.02
         }
 
         def PhysicsPrismaticJoint "left_finger_r" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/left_palm>
@@ -1246,10 +1292,12 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 2000.0
             float drive:linear:physics:damping = 120.0
+            float drive:linear:physics:targetPosition = 0.02001
+            float state:linear:physics:position = 0.02001
         }
 
         def PhysicsRevoluteJoint "right_shoulder_pan" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/column_stage3>
@@ -1265,10 +1313,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = -6.875
+            float state:angular:physics:position = -6.875
         }
 
         def PhysicsRevoluteJoint "right_shoulder_lift" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_shoulder_pan_link>
@@ -1284,10 +1334,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = -25.783
+            float state:angular:physics:position = -25.783
         }
 
         def PhysicsRevoluteJoint "right_elbow" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_shoulder_lift_link>
@@ -1303,10 +1355,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = -48.702
+            float state:angular:physics:position = -48.702
         }
 
         def PhysicsRevoluteJoint "right_wrist_pitch" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_elbow_link>
@@ -1322,10 +1376,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 22.919
+            float state:angular:physics:position = 22.919
         }
 
         def PhysicsRevoluteJoint "right_wrist_roll" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_wrist_pitch_link>
@@ -1341,10 +1397,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "right_flange" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_wrist_roll_link>
@@ -1360,6 +1418,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 100.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "right_palm_fixed"
@@ -1373,7 +1433,7 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "right_finger_l" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_palm>
@@ -1389,10 +1449,12 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 2000.0
             float drive:linear:physics:damping = 120.0
+            float drive:linear:physics:targetPosition = 0.02001
+            float state:linear:physics:position = 0.02001
         }
 
         def PhysicsPrismaticJoint "right_finger_r" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/Saschibot/right_palm>
@@ -1408,6 +1470,8 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 2000.0
             float drive:linear:physics:damping = 120.0
+            float drive:linear:physics:targetPosition = 0.02
+            float state:linear:physics:position = 0.02
         }
 
         }

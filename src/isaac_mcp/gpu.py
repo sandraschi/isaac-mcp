@@ -180,7 +180,9 @@ def describe(raw: dict, own: set[int]) -> dict:
             label = f"{repo.group(1)} (python)"
     # The venv launcher starts Isaac as a child, and jobs outlive a server restart, so our
     # own simulations are also recognised by the script they run.
-    if raw["pid"] in own or re.search(r"isaac_mcp[\\/]_sim_runner\.py", command):
+    if raw["pid"] in own or re.search(
+        r"isaac_mcp[\\/](_sim_runner|session[\\/]worker)\.py", command
+    ):
         kind, why = "isaac", "part of this Isaac server"
     elif "lm studio" in command_low or "lmstudio" in command_low or low == "lm studio":
         kind, why = "lmstudio", "unload its models instead"
@@ -325,6 +327,15 @@ def status(need_mib: int = DEFAULT_NEED_MIB) -> dict:
         }
         for m in _lmstudio_loaded()
     ]
+    # While Ollama is still loading a model it does not list it, but its server process
+    # already holds the memory. Saying "nothing to unload" then would be wrong.
+    loading = [h for h in holders if h["kind"] == "ollama" and h["memory_mib"] > 1000]
+    if loading and not ollama_models:
+        held = sum(h["memory_mib"] for h in loading)
+        note = (note + " " if note else "") + (
+            f"Ollama is loading or running a model that it does not list yet ({held} MiB). "
+            "It can be unloaded once it is listed; look again in a moment."
+        )
     free_mib = card["memory_total_mib"] - card["memory_used_mib"]
     reclaimable = sum(m["vram_mib"] for m in ollama_models + lmstudio_models)
     return {

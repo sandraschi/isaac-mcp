@@ -37,6 +37,18 @@ def Xform "World"
         # The collision boxes are rough proxies that overlap at rest. With
         # self-collision on they shove the arms to their limits.
         bool physxArticulation:enabledSelfCollisions = false
+
+        # The casters are welded on, so they cannot roll. Letting them slide is the
+        # nearest thing: with normal friction they hold the robot like brakes.
+        def Material "CasterRoll" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0
+            float physics:dynamicFriction = 0
+            float physics:restitution = 0
+            uniform token physxMaterial:frictionCombineMode = "min"
+        }
         def Xform "base_footprint" (
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
@@ -148,9 +160,12 @@ def Xform "World"
             float physics:mass = 0.2470
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Sphere "geom_0" (
-                prepend apiSchemas = ["PhysicsCollisionAPI"]
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
             )
             {
+                rel material:binding:physics = </World/NoriA3/CasterRoll> (
+                    bindMaterialAs = "weakerThanDescendants"
+                )
                 double radius = 0.0254
                 color3f[] primvars:displayColor = [(0.080, 0.080, 0.100)]
                 double3 xformOp:translate = (0.0000, 0.0000, 0.0000)
@@ -168,9 +183,12 @@ def Xform "World"
             float physics:mass = 0.2470
             point3f physics:centerOfMass = (0.0000, 0.0000, 0.0000)
             def Sphere "geom_0" (
-                prepend apiSchemas = ["PhysicsCollisionAPI"]
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
             )
             {
+                rel material:binding:physics = </World/NoriA3/CasterRoll> (
+                    bindMaterialAs = "weakerThanDescendants"
+                )
                 double radius = 0.0254
                 color3f[] primvars:displayColor = [(0.080, 0.080, 0.100)]
                 double3 xformOp:translate = (0.0000, 0.0000, 0.0000)
@@ -1058,7 +1076,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_wheel_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1072,10 +1090,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 35.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "right_wheel_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1089,6 +1109,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 35.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "caster_joint"
@@ -1132,7 +1154,7 @@ def Xform "World"
         }
 
         def PhysicsPrismaticJoint "lift_extension_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1148,10 +1170,12 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 20000.0
             float drive:linear:physics:damping = 2000.0
+            float drive:linear:physics:targetPosition = 0.26
+            float state:linear:physics:position = 0.26
         }
 
         def PhysicsPrismaticJoint "lift_middle_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
         )
         {
             rel physics:body0 = </World/NoriA3/base_link>
@@ -1167,10 +1191,12 @@ def Xform "World"
             float drive:linear:physics:maxForce = 150.00
             float drive:linear:physics:stiffness = 20000.0
             float drive:linear:physics:damping = 2000.0
+            float drive:linear:physics:targetPosition = 0.13
+            float state:linear:physics:position = 0.13
         }
 
         def PhysicsRevoluteJoint "left_shoulder_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/lift_top_link>
@@ -1186,10 +1212,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 20.054
+            float state:angular:physics:position = 20.054
         }
 
         def PhysicsRevoluteJoint "left_shoulder_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_shoulder_pitch_link>
@@ -1205,10 +1233,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 65.89
+            float state:angular:physics:position = 65.89
         }
 
         def PhysicsRevoluteJoint "left_bicep_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_shoulder_roll_link>
@@ -1224,10 +1254,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "left_elbow_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_bicep_yaw_link>
@@ -1243,10 +1275,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 40.107
+            float state:angular:physics:position = 40.107
         }
 
         def PhysicsRevoluteJoint "left_forearm_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_elbow_pitch_link>
@@ -1262,10 +1296,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "left_wrist_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_forearm_yaw_link>
@@ -1281,10 +1317,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "left_wrist_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_wrist_pitch_link>
@@ -1300,6 +1338,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "left_gripper_tcp_joint"
@@ -1313,7 +1353,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_gripper_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_wrist_roll_link>
@@ -1329,6 +1369,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "left_gripper_camera_mount_joint"
@@ -1342,7 +1384,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "left_gripper_idler_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/left_wrist_roll_link>
@@ -1358,10 +1400,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "right_shoulder_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/lift_top_link>
@@ -1377,10 +1421,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 20.054
+            float state:angular:physics:position = 20.054
         }
 
         def PhysicsRevoluteJoint "right_shoulder_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_shoulder_pitch_link>
@@ -1396,10 +1442,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = -65.89
+            float state:angular:physics:position = -65.89
         }
 
         def PhysicsRevoluteJoint "right_bicep_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_shoulder_roll_link>
@@ -1415,10 +1463,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "right_elbow_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_bicep_yaw_link>
@@ -1434,10 +1484,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 40.107
+            float state:angular:physics:position = 40.107
         }
 
         def PhysicsRevoluteJoint "right_forearm_yaw_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_elbow_pitch_link>
@@ -1453,10 +1505,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "right_wrist_pitch_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_forearm_yaw_link>
@@ -1472,10 +1526,12 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsRevoluteJoint "right_wrist_roll_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_wrist_pitch_link>
@@ -1491,6 +1547,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "right_gripper_tcp_joint"
@@ -1504,7 +1562,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "right_gripper_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_wrist_roll_link>
@@ -1520,6 +1578,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "right_gripper_camera_mount_joint"
@@ -1533,7 +1593,7 @@ def Xform "World"
         }
 
         def PhysicsRevoluteJoint "right_gripper_idler_joint" (
-            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
         {
             rel physics:body0 = </World/NoriA3/right_wrist_roll_link>
@@ -1549,6 +1609,8 @@ def Xform "World"
             float drive:angular:physics:maxForce = 4.00
             float drive:angular:physics:stiffness = 80.0
             float drive:angular:physics:damping = 4.0
+            float drive:angular:physics:targetPosition = 0.0
+            float state:angular:physics:position = 0.0
         }
 
         def PhysicsFixedJoint "left_wrist_camera_mount_joint"

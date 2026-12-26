@@ -12,14 +12,16 @@ isaac-mcp bridges NVIDIA Isaac Sim and Isaac Lab with the MCP ecosystem. Load US
 
 Built for high-throughput training and evaluation workflows: isaac-mcp can serve as the simulator backend for reinforcement learning rollouts (ros-mcp reward feedback), domain-randomized scene generation, and parallel GPU-accelerated policy evaluation.
 
-> **Honest status (2026-12-24): under reconstruction.** The paragraphs above describe the
+> **Honest status (2026-12-26): under reconstruction.** The paragraphs above describe the
 > goal, not all of it works today. **Proven on a real RTX 4090 with Isaac Sim 6.3**
-> (`tests/test_live_isaac.py`): headless physics, the saschibot and Nori A3 twins standing
-> and following joint position targets, the URDF to USD converter, and a clean stop that
-> frees the card. The GPU kicker-outer is tested against stand-ins only. **Not there yet:**
-> placing models on a stage, cameras and sensors, training, and a live view in the webapp.
+> (`tests/test_live_session.py`, `tests/test_live_isaac.py`): a session that stays up,
+> opening and editing stages, robots that stand, move and drive, robots from NVIDIA's
+> library, pushes, distance measuring, recordings, and rendered pictures. **Not there yet:**
+> many parallel environments, training, synthetic data, lidar, IMU and contact sensors.
 > Tools that are not finished say `not_implemented` instead of pretending. Plan and progress:
 > [docs/superpowers/specs/2026-12-24-isaac-workbench-design.md](docs/superpowers/specs/2026-12-24-isaac-workbench-design.md).
+
+![The Live simulation page with the saschibot twin, joint sliders and drive pad](docs/images/live-simulation.png)
 
 ## Table of Contents
 
@@ -45,6 +47,58 @@ uv run python -m isaac_mcp
 ```
 
 ## Tools
+
+55 tools.
+
+### Live session (new)
+
+One Isaac process that stays up. Start it once, then everything answers at once.
+
+| Live session | |
+|---|---|
+| `session_start` | Start the live Isaac Sim session. |
+| `session_status` | What the live session is doing: |
+| `session_play` | Let the simulation run. |
+| `session_pause` | Freeze the simulation where it is. |
+| `session_step` | Advance exactly this many physics steps (60 are one second), then hold. |
+| `session_reset` | Put everything back where the stage had it at the start. |
+| `session_log` | The last lines of Isaac's own log, for finding out why something failed. |
+| `session_stop` | End the live session and free the GPU. |
+
+| Stage | |
+|---|---|
+| `stage_open` | Open a scene in the live session, replacing what is there. |
+| `stage_new` | Start an empty stage with a sun and an endless floor, replacing what is there. |
+| `stage_save` | Save the stage into the scene depot. |
+| `stage_tree` | What is on the stage, as a tree. |
+| `prim_info` | Everything about one thing on the stage: |
+| `add_object` | Put a solid object on the stage; it falls, rolls and collides. |
+| `add_model` | Put a robot or other USD model on the stage, also while the simulation runs. |
+| `asset_browse` | Look through NVIDIA's online library of robots, sensors, props and environments. |
+| `prim_move` | Put an object or a whole robot somewhere else at once. |
+| `prim_color` | Paint a shape. |
+| `prim_delete` | Remove something from the stage. |
+| `set_gravity` | Change gravity, in m/s2: |
+| `push` | Shove a body once, for example to test whether a robot keeps its balance. |
+| `raycast` | Measure what lies in a direction: |
+
+| Robots | |
+|---|---|
+| `robot_state` | Joint positions, speeds, targets and limits, and where the robot stands. |
+| `robot_move` | Move joints to positions (radians or metres) with the robot's own motors. |
+| `robot_drive` | Turn joints at a constant speed (rad/s), for wheels. |
+| `robot_teleport` | Set joints to positions at once, without physically moving there. |
+| `robot_stop` | The red button: |
+| `record_start` | Record a robot's joints and position to a CSV file, one row per physics step. |
+| `record_stop` | Finish the recording. |
+
+| Camera | |
+|---|---|
+| `camera_look` | Aim the camera at a point or at something on the stage. |
+| `camera_image` | A rendered picture of the simulation, so you can see what is going on. |
+| `camera_depth` | A distance picture from the same camera: |
+
+### One-shot jobs, depot, GPU, AI and cards
 
 | # | Tool | Description |
 |---|------|-------------|

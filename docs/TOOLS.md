@@ -417,3 +417,454 @@ convert_urdf_to_usd("D:/Dev/repos/norirobotics-mcp/assets/nori_description/urdf/
 | model_family | str | No | `'gr00t_n1_5'`, `'pi0_5_fast'`, `'smolvla'`, `'rsl_rl_ppo'`, or `'newton_warp'` |
 | num_envs | int | No | Parallel GPU environments (default: `4096`) |
 | dry_run | bool | No | Preview execution command without launching (default: `True`) |
+
+## Live session
+
+One Isaac Sim process per machine, shared by the MCP server and the webapp. It boots in 20
+to 40 seconds and ends itself after 30 unused minutes.
+
+Typical use:
+
+```python
+session_start()
+stage_open("saschibot_sim")
+robot_move({"left_elbow": -0.6})
+session_step(steps=120)
+robot_state()
+camera_image()
+session_stop()
+```
+
+### Live session
+
+#### `session_start`
+
+Start the live Isaac Sim session. One per machine; it stays up between calls.
+
+Booting takes 20 to 40 seconds, then every other tool answers at once. Refuses with
+error_type gpu_busy when the card is too full (use gpu_status and free_gpu). The
+session ends by itself after idle_minutes without use, so it never blocks the GPU.
+
+min_free_mib: GPU memory that must be free. 0 skips the check.
+wait_seconds: how long to wait for the boot, 0 to return at once.
+
+**Return Format**
+
+Dict with success, state (starting, stopped, playing, paused), message
+
+**Examples**
+
+session_start()
+session_start(min_free_mib=12000, idle_minutes=120)
+
+#### `session_status`
+
+What the live session is doing: off, starting, stopped, playing, paused, busy or crashed.
+
+**Return Format**
+
+Dict with success, state, scene, sim_time, robots, recording, last_error
+
+**Examples**
+
+session_status()
+
+#### `session_play`
+
+Let the simulation run. realtime=false runs as fast as the machine can.
+
+**Return Format**
+
+Dict with success, state, sim_time
+
+**Examples**
+
+session_play()
+
+#### `session_pause`
+
+Freeze the simulation where it is. session_play continues it.
+
+**Return Format**
+
+Dict with success, state, sim_time
+
+**Examples**
+
+session_pause()
+
+#### `session_step`
+
+Advance exactly this many physics steps (60 are one second), then hold.
+
+**Return Format**
+
+Dict with success, steps, advanced_s, sim_time
+
+**Examples**
+
+session_step(steps=120)
+
+#### `session_reset`
+
+Put everything back where the stage had it at the start.
+
+**Return Format**
+
+Dict with success, state, sim_time
+
+**Examples**
+
+session_reset()
+
+#### `session_log`
+
+The last lines of Isaac's own log, for finding out why something failed.
+
+**Return Format**
+
+Dict with success, lines
+
+**Examples**
+
+session_log(lines=80)
+
+#### `session_stop`
+
+End the live session and free the GPU. Unsaved changes to the stage are lost.
+
+**Return Format**
+
+Dict with success, message, forced
+
+**Examples**
+
+session_stop()
+
+### Stage
+
+#### `stage_open`
+
+Open a scene in the live session, replacing what is there.
+
+scene: a depot name (see list_scenes) or the path of a USD file
+
+**Return Format**
+
+Dict with success, scene, robots, state
+
+**Examples**
+
+stage_open("saschibot_sim")
+
+#### `stage_new`
+
+Start an empty stage with a sun and an endless floor, replacing what is there.
+
+**Return Format**
+
+Dict with success, scene, state
+
+**Examples**
+
+stage_new()
+
+#### `stage_save`
+
+Save the stage into the scene depot. Stops the simulation and saves the resting state.
+
+name: letters, digits, _ and -. An existing scene of that name is not overwritten.
+
+**Return Format**
+
+Dict with success, name, path, size_kb
+
+**Examples**
+
+stage_save("my_test_course")
+
+#### `stage_tree`
+
+What is on the stage, as a tree. Tags say what is a robot, a body or a collider.
+
+**Return Format**
+
+Dict with success, tree (path, name, type, tags, children), shown
+
+**Examples**
+
+stage_tree()
+stage_tree(path="/World/Saschibot", depth=2)
+
+#### `prim_info`
+
+Everything about one thing on the stage: type, size, attributes, live pose, mass.
+
+**Return Format**
+
+Dict with success, type, schemas, attributes, size, pose, mass_kg
+
+**Examples**
+
+prim_info("/World/Ball")
+
+#### `add_object`
+
+Put a solid object on the stage; it falls, rolls and collides.
+
+name: it becomes /World/<name>
+position: centre in metres, default [0, 0, 1]
+size: metres in x, y, z, default 0.2 each. Round shapes use x as diameter, z as height.
+fixed: true for walls and tables that never move
+rotation_deg: roll, pitch, yaw
+color: red, green, blue from 0 to 1
+
+**Return Format**
+
+Dict with success, path
+
+**Examples**
+
+add_object("Ball", shape="sphere", position=[0.5, 0, 2])
+add_object("Table", size=[1, 0.6, 0.7], position=[1, 0, 0.35], fixed=True)
+
+#### `add_model`
+
+Put a robot or other USD model on the stage, also while the simulation runs.
+
+model: a depot name, the path of a USD file, or an address from asset_browse
+    (nvidia:Isaac/Robots/...), which is downloaded on first use. From a whole scene
+    with a robot in it, only the robot is taken.
+
+**Return Format**
+
+Dict with success, path, robots_added, size
+
+**Examples**
+
+add_model("nori_a3_sim", "Nori", position=[0, 1.5, 0])
+add_model("nvidia:Isaac/Robots/FrankaRobotics/FrankaPanda/franka.usd", "Franka")
+
+#### `asset_browse`
+
+Look through NVIDIA's online library of robots, sensors, props and environments.
+
+**Return Format**
+
+Dict with success, folder, folders, models (addresses for add_model)
+
+**Examples**
+
+asset_browse()
+asset_browse("Isaac/Robots/Unitree")
+
+#### `prim_move`
+
+Put an object or a whole robot somewhere else at once.
+
+**Return Format**
+
+Dict with success, path, position, rotation_deg
+
+**Examples**
+
+prim_move("/World/Ball", position=[0, 0, 3])
+
+#### `prim_color`
+
+Paint a shape. color is red, green, blue from 0 to 1.
+
+**Return Format**
+
+Dict with success, path, color
+
+**Examples**
+
+prim_color("/World/Ball", [1, 0.2, 0.1])
+
+#### `prim_delete`
+
+Remove something from the stage.
+
+**Return Format**
+
+Dict with success, deleted, robots_removed
+
+**Examples**
+
+prim_delete("/World/Ball")
+
+#### `set_gravity`
+
+Change gravity, in m/s2: -9.81 Earth, -3.72 Mars, -1.62 Moon, 0 none.
+
+**Return Format**
+
+Dict with success, gravity_z
+
+**Examples**
+
+set_gravity(-1.62)
+
+#### `push`
+
+Shove a body once, for example to test whether a robot keeps its balance.
+
+path: a moving body (tag "body" in stage_tree), such as one link of a robot
+impulse: newton seconds in x, y, z; 1 Ns gives 1 kg a speed of 1 m/s
+point: where to push, default the body's origin
+
+**Return Format**
+
+Dict with success, path, impulse_ns, at
+
+**Examples**
+
+push("/World/Saschibot/head", [15, 0, 0])
+
+#### `raycast`
+
+Measure what lies in a direction: the first collider hit and how far away it is.
+
+**Return Format**
+
+Dict with success, hit, path, distance_m, point, normal
+
+**Examples**
+
+raycast([0, 0, 0.5], [1, 0, 0])
+
+### Robots
+
+#### `robot_state`
+
+Joint positions, speeds, targets and limits, and where the robot stands.
+
+robot: its name from session_status; not needed when there is only one
+bodies: also the pose of every link
+
+**Return Format**
+
+Dict with success, robot, base, joints {name: position, velocity, target, mode,
+lower, upper, unit}, bodies
+
+**Examples**
+
+robot_state()
+
+#### `robot_move`
+
+Move joints to positions (radians or metres) with the robot's own motors.
+
+Targets outside a joint's limits are refused and nothing is sent. The answer says what
+was sent; whether the robot got there is in robot_state.
+
+**Return Format**
+
+Dict with success, robot, sent
+
+**Examples**
+
+robot_move({"left_elbow": -0.6, "lift_stage3": 0.2})
+
+#### `robot_drive`
+
+Turn joints at a constant speed (rad/s), for wheels. They keep turning until told otherwise.
+
+**Return Format**
+
+Dict with success, robot, sent
+
+**Examples**
+
+robot_drive({"wheel_L_spin": 4, "wheel_R_spin": 4})
+
+#### `robot_teleport`
+
+Set joints to positions at once, without physically moving there.
+
+**Return Format**
+
+Dict with success, robot, set
+
+**Examples**
+
+robot_teleport({"left_elbow": 0})
+
+#### `robot_stop`
+
+The red button: every robot stops its wheels and holds the pose it has now.
+
+**Return Format**
+
+Dict with success, held
+
+**Examples**
+
+robot_stop()
+
+#### `record_start`
+
+Record a robot's joints and position to a CSV file, one row per physics step.
+
+**Return Format**
+
+Dict with success, path, robot
+
+**Examples**
+
+record_start("wave")
+
+#### `record_stop`
+
+Finish the recording.
+
+**Return Format**
+
+Dict with success, path, rows
+
+**Examples**
+
+record_stop()
+
+### Camera
+
+#### `camera_look`
+
+Aim the camera at a point or at something on the stage. Without arguments it frames everything that moves.
+
+target: a path such as /World/Franka, or [x, y, z]
+eye: where the camera stands, default a good distance away
+
+**Return Format**
+
+Dict with success, eye, target
+
+**Examples**
+
+camera_look("/World/Saschibot")
+camera_look([0, 0, 0.5], eye=[3, 0, 1])
+
+#### `camera_image`
+
+A rendered picture of the simulation, so you can see what is going on.
+
+**Return Format**
+
+The picture, with sim_time, width and height
+
+**Examples**
+
+camera_image()
+
+#### `camera_depth`
+
+A distance picture from the same camera: warm is near, dark blue is far.
+
+**Return Format**
+
+The picture, with near_m, far_m and centre_m in metres
+
+**Examples**
+
+camera_depth()

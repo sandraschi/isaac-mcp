@@ -150,5 +150,7 @@ Settings, Help. Red stop button in the topbar.
 | Isaac Sim 6.3 venv | done | `isaacsim` 6.3.0.0 on Python 3.12 in `.venv-isaac312`, Goliath, 2026-12-24 |
 | Proven headless physics run | done | tests/test_live_isaac.py, 4 passed in 100 s on the RTX 4090, 2026-12-24: a box falls and rests at 0.250 m; saschibot and Nori A3 stand, hold zero, and reach commanded joints within 0.01 rad and 6 mm |
 | Twins and converter match the URDF | done | tests/test_twins.py (CI) and the live run |
-| Worker and bridge | pending | |
-| Webapp rebuild | pending | |
+| Worker and bridge | done | src/isaac_mcp/session, 32 tools; tests/test_live_session.py on the RTX 4090, 2026-12-26 |
+| Webapp: Live simulation page | done, slow while driving (0.85 x real time) | web_sota/e2e/live.spec.ts with ISAAC_LIVE=1, 2026-12-26 |
+| Webapp: other pages, move to `webapp/`, Bun | pending | |
+| Parallel environments, training, synthetic data, reality gap | pending | |

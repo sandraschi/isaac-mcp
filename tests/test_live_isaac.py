@@ -118,10 +118,12 @@ def test_box_falls_and_comes_to_rest_on_the_ground(run_scene):
 )
 def test_twin_stands_holds_and_follows_commands(run_scene, scene, command):
     job = run_scene(scene)
+    first = srv.get_state(job)["actuator_values"]
     rest = _wait_sim_seconds(job, 3.0)
     assert rest["read_error"] is None
-    sag = {k: round(v, 3) for k, v in rest["actuator_values"].items() if abs(v) > 0.02}
-    print(scene, "joints off zero with no command:", sag)
+    moved = {k: v - first[k] for k, v in rest["actuator_values"].items()}
+    sag = {k: round(v, 3) for k, v in moved.items() if abs(v) > 0.02}
+    print(scene, "joints that left the drawn pose:", sag)
 
     assert srv.apply_control(job, {"no_such_joint": 1.0})["success"] is False
     assert srv.apply_control(job, command)["success"] is True

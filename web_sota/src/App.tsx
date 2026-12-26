@@ -1,3 +1,19 @@
+import {
+  BookOpen,
+  CircleHelp,
+  Compass,
+  Cpu,
+  History,
+  House,
+  Inbox as InboxIcon,
+  LayoutGrid,
+  MessageSquare,
+  MonitorPlay,
+  Package,
+  ScrollText,
+  Settings as SettingsIcon,
+  Wrench,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   BrowserRouter,
@@ -21,21 +37,23 @@ import Setup from "./pages/Setup";
 import Simulations from "./pages/Simulations";
 import Skills from "./pages/Skills";
 import Tools from "./pages/Tools";
+import Viewport from "./pages/Viewport";
 
 const navItems = [
-  { to: "/", label: "Dashboard", icon: "🏠" },
-  { to: "/setup", label: "Setup", icon: "🧭" },
-  { to: "/simulations", label: "Simulations", icon: "🎮" },
-  { to: "/gpu", label: "GPU", icon: "⚡" },
-  { to: "/models", label: "Models", icon: "📦" },
-  { to: "/inbox", label: "Inbox", icon: "📥" },
-  { to: "/tools", label: "Tools", icon: "🛠️" },
-  { to: "/skills", label: "Skills", icon: "📚" },
-  { to: "/chat", label: "Chat", icon: "💬" },
-  { to: "/apps", label: "Apps", icon: "🗂️" },
-  { to: "/logging", label: "Logging", icon: "📊" },
-  { to: "/settings", label: "Settings", icon: "⚙️" },
-  { to: "/help", label: "Help", icon: "❓" },
+  { to: "/", label: "Dashboard", icon: House },
+  { to: "/setup", label: "Setup", icon: Compass },
+  { to: "/live", label: "Live simulation", icon: MonitorPlay },
+  { to: "/simulations", label: "One-shot jobs", icon: History },
+  { to: "/gpu", label: "GPU", icon: Cpu },
+  { to: "/models", label: "Models", icon: Package },
+  { to: "/inbox", label: "Inbox", icon: InboxIcon },
+  { to: "/tools", label: "Tools", icon: Wrench },
+  { to: "/skills", label: "Skills", icon: BookOpen },
+  { to: "/chat", label: "Chat", icon: MessageSquare },
+  { to: "/apps", label: "Apps", icon: LayoutGrid },
+  { to: "/logging", label: "Logging", icon: ScrollText },
+  { to: "/settings", label: "Settings", icon: SettingsIcon },
+  { to: "/help", label: "Help", icon: CircleHelp },
 ];
 
 type BackendStatus = "unknown" | "ready" | "error";
@@ -137,7 +155,7 @@ function Sidebar({
               }`
             }
           >
-            <span>{item.icon}</span>
+            <item.icon size={17} aria-hidden="true" />
             <span>{item.label}</span>
           </NavLink>
         ))}
@@ -222,6 +240,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/setup" element={<Setup />} />
+          <Route path="/live" element={<Viewport />} />
           <Route path="/simulations" element={<Simulations />} />
           <Route path="/gpu" element={<Gpu />} />
           <Route path="/models" element={<Models />} />

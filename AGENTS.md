@@ -20,12 +20,22 @@ success for work it did not do. Unfinished things answer `not_implemented`.
 Simulation is proven on Isaac Sim 6.3 by `tests/test_live_isaac.py` (opt-in: `ISAAC_LIVE=1`,
 needs about 8 GB of free GPU memory). Run it after touching the runner, twins or converter.
 
+### Live session (32 tools)
+`src/isaac_mcp/session/worker.py` runs inside Isaac's Python and owns the simulation;
+`session/__init__.py` starts, finds and asks it; `session_tools.py` are the MCP tools and
+`web_sota/backend/routes/session.py` the webapp's door to it. A new ability is a `cmd_*`
+method in the worker first, then a tool, then a test in `tests/test_live_session.py` that
+checks a number. There is no command that runs code, and there must not be one.
+Three traps, each found the hard way: a box of 15 m or more as floor makes robots fall over
+(use the plane); sensors are silent while time stands still (see `_render`); a robot must not
+load while physics runs (see `cmd_add_model`).
+
 ### GPU Tools (2)
 gpu_status, free_gpu. `start_sim` refuses with `error_type: gpu_busy` when less than
 `min_free_mib` is free; call `free_gpu` first. Never pass `end_pids` the user did not
 agree to close.
 
-## Available Tools (23, including the 2 GPU tools above)
+## Available Tools (55, including the live session and GPU tools above)
 ### Sim Tools (10)
 sim_status, load_scene, spawn_model, start_sim, stop_sim, get_state,
 apply_control, list_scenes, list_jobs, isaac_shutdown

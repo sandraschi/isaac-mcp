@@ -13,6 +13,8 @@ from pathlib import Path
 import httpx
 from fastmcp import Context, FastMCP
 
+from isaac_mcp import process
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("isaac-mcp")
 
@@ -69,25 +71,13 @@ def _runner_pid(job_id: str) -> int | None:
         pid = int((JOBS_DIR / job_id / "runner.pid").read_text())
     except (OSError, ValueError):
         return None
-    if sys.platform == "win32":
-        # Pids get reused, so check the command line before trusting one.
-        query = f'(Get-CimInstance Win32_Process -Filter "ProcessId={pid}").CommandLine'
-        try:
-            command = subprocess.run(
-                ["powershell", "-NoProfile", "-NonInteractive", "-Command", query],
-                capture_output=True,
-                text=True,
-                timeout=15,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            ).stdout
-        except (OSError, subprocess.SubprocessError):
-            return None
-    else:
-        try:
-            command = Path(f"/proc/{pid}/cmdline").read_text().replace("\0", " ")
-        except OSError:
-            return None
-    return pid if "_sim_runner.py" in command and job_id in command else None
+    if not process.exists(pid):
+        return None
+    # Pids get reused, so look at the command line. If it cannot be read the job counts as
+    # running: calling a live one ended would hide a taken GPU.
+    command = process.command_line(pid).strip()
+    ours = "_sim_runner.py" in command and job_id in command
+    return pid if ours or not command else None
 
 
 def _job_running(job_id: str) -> bool:
@@ -301,9 +291,9 @@ def spawn_model(uri: str, name: str, scene: str = "") -> dict:
     scene: target scene name (default: first scene in depot)
 
     Honest status: this only copies the file into the scene's models folder. Placing the
-    model on the USD stage of a running simulation needs the live session bridge, which is
-    not built yet (docs/superpowers/specs/2026-12-24-isaac-workbench-design.md). The answer
-    says so: `staged` is true, `on_stage` is false.
+    model on a stage is what add_model does in the live session (session_start). The answer
+    says so: `staged` is true, `on_stage` is false. To put a model on the stage of the live
+    session, use add_model.
 
     ## Return Format
     Dict with success, name, scene, path, format, staged, on_stage, not_implemented
@@ -345,10 +335,10 @@ def spawn_model(uri: str, name: str, scene: str = "") -> dict:
             "format": ext,
             "staged": True,
             "on_stage": False,
-            "not_implemented": "adding the model to the USD stage (needs the live session bridge)",
+            "not_implemented": "adding the model to a stage; add_model does that in a live session",
         },
         f"Model file '{name}' staged beside scene '{target_scene}'. It is NOT on the stage: "
-        "placing models in a simulation is not implemented yet.",
+        "use add_model in a live session for that.",
     )
 
 
@@ -533,7 +523,8 @@ def stop_sim(job_id: str) -> dict:
     forced = _job_running(job_id)
     if forced:
         pid = _runner_pid(job_id)
-        if pid is not None:
+        # Only kill what is certainly this job.
+        if pid is not None and "_sim_runner.py" in process.command_line(pid):
             _kill_pid(pid)
         proc = _jobs.get(job_id, {}).get("process")
         if proc and proc.poll() is None:
@@ -1469,6 +1460,11 @@ def free_gpu(
         f"{'Enough' if report['fits'] else 'Still NOT enough'} for {need_mib} MiB."
     )
     return report
+
+
+from isaac_mcp import session_tools  # noqa: E402 - registers on the server above
+
+session_tools.register(mcp)
 
 
 def main():

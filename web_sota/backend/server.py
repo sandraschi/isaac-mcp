@@ -24,6 +24,7 @@ from isaac_mcp.server import (
 from web_sota.backend.log_buffer import activity_log
 from web_sota.backend.routes.ai import router as ai_router
 from web_sota.backend.routes.logging import router as logging_router
+from web_sota.backend.routes.session import router as session_router
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -64,6 +65,7 @@ app.add_middleware(
 
 app.include_router(ai_router)
 app.include_router(logging_router)
+app.include_router(session_router)
 
 
 @app.get("/health")

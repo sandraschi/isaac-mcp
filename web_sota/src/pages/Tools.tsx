@@ -10,7 +10,13 @@ function groupOf(name: string): string {
     name.startsWith("discover_")
   )
     return "AI workflows";
-  return "Simulation";
+  if (name.startsWith("session_")) return "Live session";
+  if (/^(robot|record)_/.test(name)) return "Robots";
+  if (name.startsWith("camera_")) return "Camera";
+  if (/gpu/.test(name)) return "GPU";
+  if (/^(stage|prim|add|asset|set)_|^(push|raycast)$/.test(name))
+    return "Stage";
+  return "One-shot jobs and depot";
 }
 
 export default function Tools() {
@@ -33,7 +39,16 @@ export default function Tools() {
   const filtered = tools.filter((t) =>
     t.toLowerCase().includes(search.toLowerCase()),
   );
-  const groups = ["Simulation", "AI workflows", "Prefab cards"];
+  const groups = [
+    "Live session",
+    "Stage",
+    "Robots",
+    "Camera",
+    "GPU",
+    "One-shot jobs and depot",
+    "AI workflows",
+    "Prefab cards",
+  ];
 
   return (
     <div data-testid="tools-page">

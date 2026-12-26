@@ -1,5 +1,41 @@
 # Changelog
 
+## [Unreleased] - 2026-12-26 (rebuild, slice 2: the live session)
+
+### Added
+- A long-lived Isaac session: boots once, then opens another scene in under a second.
+  32 tools for the session, the stage, robots, the camera and recordings.
+- NVIDIA's online library: browse it and add its robots to a running scene.
+- Rendered pictures and distance pictures, also while the simulation is paused.
+- Webapp page "Live simulation": live view to turn with the mouse, joint sliders, drive
+  pad, things to drop, the library, the stage tree, gravity, recording, a red stop button.
+- The session ends itself after 30 unused minutes, so it never blocks the GPU overnight.
+- tests/test_live_session.py (real Isaac, opt-in) and tests/test_session.py (CI).
+
+### Fixed
+- The robot twins lurched at the start: they are drawn in a pose, but every motor aimed at
+  zero. Each joint now starts at, and holds, the angle its drawing implies.
+- Fixed casters held both robots like brakes. They now slide; saschibot drives.
+- The one-shot runner sent all other joints to zero with the first command.
+- `gpu_status` claimed there was nothing to unload while Ollama was still loading a model.
+
+- Stopping could answer "nothing was running" beside a live Isaac when Windows was slow to
+  answer. Not knowing now counts as running, for the session and for one-shot jobs.
+
+- A new stage was black whenever the stage before it had a live camera.
+- A robot's "base" was the middle of its joint tree (Nori: 0.68 m up in the lift column).
+  It is now the body everything hangs from, and prim_move sets a running robot on its wheels.
+- With somebody watching, everything ran at 0.57 of real speed. Physics now takes extra
+  steps without drawing: 1.00 at 32 pictures a second with the robot at rest.
+
+### Known
+- A robot that drives while watched still runs at about 0.85 of real speed, 11 pictures a
+  second. A moving robot costs far more per physics step than it should.
+- saschibot's URDF was changed on 2026-10-27 (wheels 17 cm further forward). The twin still
+  has the older layout.
+- Robots tip over on very large boxes (Nori stands on 10 m, falls on 15 m), so add_object
+  refuses anything over 10 m. The built-in floor has no such limit.
+
 ## [Unreleased] - 2026-12-24 (rebuild, slice 1b: first proven simulation on Isaac Sim 6.3)
 
 ### Added

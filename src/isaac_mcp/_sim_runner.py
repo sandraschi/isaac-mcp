@@ -165,6 +165,10 @@ def main() -> None:
         import numpy as np
 
         targets = np.zeros(len(joint_names), dtype=np.float32)
+        if articulation is not None:
+            # Start from the pose the stage gives the robot, not from zero.
+            start = np.asarray(articulation.get_joint_positions(), dtype=np.float32)
+            targets = (start[0] if start.ndim > 1 else start).copy()
         commanded: dict[str, float] = {}
         rejected: list[str] = []
 
