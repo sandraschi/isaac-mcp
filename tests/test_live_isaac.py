@@ -9,7 +9,9 @@ accepted NVIDIA license and about 8 GB of free GPU memory. Nothing here is mocke
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import shutil
 import time
 
@@ -60,9 +62,11 @@ def run_scene(tmp_path, monkeypatch):
 
 
 def _run_converted(tmp_path) -> str:
-    res = srv.convert_urdf_to_usd(str(srv.REPO_ROOT / "scenes" / "nori_a3.urdf"), "nori_conv")
+    res = srv.convert_urdf_to_usd(
+        str(srv.REPO_ROOT / "scenes" / "sources" / "saschirob.urdf"), "conv"
+    )
     assert res["success"], res
-    return "nori_conv"
+    return "conv"
 
 
 def _wait_sim_seconds(job: str, seconds: float) -> dict:
@@ -93,6 +97,17 @@ def test_box_falls_and_comes_to_rest_on_the_ground(run_scene):
     assert srv.apply_control(job, {"x": 1.0})["success"] is False
 
 
+def _drawn_pose(scene: str) -> dict[str, float]:
+    """The joint positions the scene file starts with, in rad and m."""
+    text = (srv.REPO_ROOT / "scenes" / f"{scene}.usda").read_text(encoding="utf-8")
+    found = re.findall(
+        r'Joint "(\w+)" \((?:(?!Joint ").)*?state:(angular|linear):physics:position = ([-\d.]+)',
+        text,
+        re.S,
+    )
+    return {n: float(v) * (math.pi / 180 if kind == "angular" else 1) for n, kind, v in found}
+
+
 @pytest.mark.parametrize(
     ("scene", "command"),
     [
@@ -102,7 +117,7 @@ def test_box_falls_and_comes_to_rest_on_the_ground(run_scene):
                 "left_elbow": -0.5,
                 "right_elbow": -0.5,
                 "left_shoulder_lift": 0.4,
-                "lift_stage3": 0.2,
+                "lift_stage2": 0.1,
             },
         ),
         (
@@ -118,10 +133,11 @@ def test_box_falls_and_comes_to_rest_on_the_ground(run_scene):
 )
 def test_twin_stands_holds_and_follows_commands(run_scene, scene, command):
     job = run_scene(scene)
-    first = srv.get_state(job)["actuator_values"]
+    drawn = _drawn_pose(scene)
     rest = _wait_sim_seconds(job, 3.0)
     assert rest["read_error"] is None
-    moved = {k: v - first[k] for k, v in rest["actuator_values"].items()}
+    assert set(drawn) == set(rest["actuator_values"])
+    moved = {k: v - drawn[k] for k, v in rest["actuator_values"].items()}
     sag = {k: round(v, 3) for k, v in moved.items() if abs(v) > 0.02}
     print(scene, "joints that left the drawn pose:", sag)
 
@@ -145,11 +161,10 @@ def test_twin_stands_holds_and_follows_commands(run_scene, scene, command):
 
 
 def test_converted_urdf_is_a_robot_with_working_motors(run_scene, tmp_path):
-    """The converter writes no ground, so this one is in free fall: joints only."""
     job = run_scene(_run_converted(tmp_path))
-    command = {"left_elbow_pitch_joint": -0.5, "right_wrist_roll_joint": 0.7}
+    command = {"left_elbow": -0.5, "right_wrist_roll": 0.7}
     assert srv.apply_control(job, command)["success"]
     values = _wait_sim_seconds(job, 5.0)["actuator_values"]
-    print("converted nori reached", {k: round(values[k], 3) for k in command})
+    print("converted reached", {k: round(values[k], 3) for k in command})
     for joint, target in command.items():
         assert values[joint] == pytest.approx(target, abs=0.05), joint

@@ -22,7 +22,8 @@ from isaac_mcp import process
 
 WORKER = Path(__file__).with_name("worker.py")
 BOOT_LIMIT_SECONDS = 600
-STOP_GRACE_SECONDS = 25
+# On a busy machine: up to 10 s for the answer, then the worker's own 15 s limit to exit.
+STOP_GRACE_SECONDS = 45
 DEFAULT_IDLE_MINUTES = 30
 
 

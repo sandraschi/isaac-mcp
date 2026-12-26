@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import faulthandler
 import hmac
 import io
 import json
@@ -159,6 +160,7 @@ class Session:
         self.camera_eye = [2.6, -2.6, 1.7]
         self.camera_target = [0.0, 0.0, 0.7]
         self.recording: dict | None = None
+        self.cost: dict[str, float] = {}
         self.last_error = ""
         self.pace_wall = time.monotonic()
         self.pace_sim = 0.0
@@ -175,9 +177,16 @@ class Session:
 
     def tick(self, n: int = 1) -> None:
         for _ in range(n):
+            begin = time.perf_counter()
             self.app.update()
+            self._timed("draw_ms", begin)
             if self.recording and self.timeline.is_playing():
                 self._record_row()
+
+    def _timed(self, what: str, begin: float, n: int = 1) -> None:
+        """A running average of what a picture and a physics step cost."""
+        ms = 1000 * (time.perf_counter() - begin) / n
+        self.cost[what] = 0.95 * self.cost.get(what, ms) + 0.05 * ms
 
     def sim_time(self) -> float:
         return float(self.sim.get_simulation_time())
@@ -201,7 +210,10 @@ class Session:
                 if self.recording:
                     self._record_row()
 
-            self.sim.step(steps=min(int(-ahead * 60), 4), callback=after)
+            steps = min(int(-ahead * 60), 6)
+            begin = time.perf_counter()
+            self.sim.step(steps=steps, callback=after)
+            self._timed("step_ms", begin, steps)
 
     def _prim(self, path: str):
         if not isinstance(path, str) or not path.startswith("/"):
@@ -248,6 +260,9 @@ class Session:
         self.recording = None
         self.robots = {}
         self.sim.setup_simulation(dt=1 / 60)
+        # Poses go straight to the renderer. Writing each one into the stage first made a
+        # driving robot run at 0.75 of real speed.
+        self.sim.enable_fabric(True)
 
     def _leave_stage(self) -> None:
         """Stop, and take the camera down while its stage still exists. If that happens
@@ -291,8 +306,20 @@ class Session:
             }
             found[name]["art"] = Articulation(path)
             found[name]["base"], found[name]["rest"] = self._chassis(found[name]["top"])
+            found[name]["follows"] = self._followers(found[name]["top"])
             found[name]["velocity"] = {}
         self.robots = found
+
+    def _followers(self, top: str) -> dict[str, str]:
+        """Joints that are geared to another one, and which. They take no commands."""
+        from pxr import Usd
+
+        out = {}
+        for prim in Usd.PrimRange(self.stage.GetPrimAtPath(top)):
+            for rel in prim.GetRelationships():
+                if rel.GetName().endswith(":referenceJoint") and rel.GetTargets():
+                    out[prim.GetName()] = rel.GetTargets()[0].name
+        return out
 
     def _chassis(self, top: str):
         """The body everything else hangs from, and where it sits in its model.
@@ -384,6 +411,9 @@ class Session:
         unknown = [k for k in values if k not in names]
         if unknown:
             raise CommandError(f"Unknown joints {unknown}. {robot['name']} has: {names}")
+        led = [f"{k} follows {robot['follows'][k]}" for k in values if k in robot["follows"]]
+        if led:
+            raise CommandError("; ".join(led) + ". Move the joint it follows instead.")
         numbers = _vec(list(values.values()), "joint values", len(values))
         return [names.index(k) for k in values], numbers
 
@@ -468,6 +498,7 @@ class Session:
             "recording": self.recording and self.recording["path"],
             "engine": str(self.sim.get_active_physics_engine()),
             "last_error": self.last_error,
+            "cost": {k: round(v, 2) for k, v in self.cost.items()},
             "camera": {"eye": _round(self.camera_eye, 4), "target": _round(self.camera_target, 4)},
         }
         if self.scene:
@@ -649,13 +680,30 @@ class Session:
         return out
 
     def _bounds(self, prim) -> dict | None:
-        from pxr import Usd, UsdGeom
+        """The box around something as it is now. While physics runs, moving bodies are
+        where physics has them; the stage still shows where they started."""
+        from pxr import Gf, Usd, UsdGeom
 
-        cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ["default", "render", "proxy"])
-        box = cache.ComputeWorldBound(prim).ComputeAlignedRange()
-        if box.IsEmpty():
+        shown = ["default", "render", "proxy"]
+        cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), shown)
+        whole = Gf.Range3d()
+        bodies = []
+        if self._physics_running():
+            bodies = [p for p in Usd.PrimRange(prim) if self._is_dynamic(p)]
+        for body in bodies:
+            pose = self._body_pose(str(body.GetPath()))
+            box = cache.ComputeUntransformedBound(body)
+            if pose is None or box.GetRange().IsEmpty():
+                continue
+            start = UsdGeom.XformCache().GetLocalToWorldTransform(body)
+            size = Gf.Matrix4d().SetScale(Gf.Transform(start).GetScale())
+            box.Transform(size * self._matrix(pose["position"], pose["orientation_wxyz"]))
+            whole.UnionWith(box.ComputeAlignedRange())
+        if not bodies:
+            whole = cache.ComputeWorldBound(prim).ComputeAlignedRange()
+        if whole.IsEmpty():
             return None
-        return {"min": _round(box.GetMin(), 3), "max": _round(box.GetMax(), 3)}
+        return {"min": _round(whole.GetMin(), 3), "max": _round(whole.GetMax(), 3)}
 
     def cmd_add_object(
         self,
@@ -913,6 +961,7 @@ class Session:
                 "lower": None if free else low,
                 "upper": None if free else high,
                 "unit": "m" if "translation" in str(art.dof_types[i]).lower() else "rad",
+                "follows": r["follows"].get(name),
             }
         out = {
             "robot": r["name"],
@@ -1035,18 +1084,15 @@ class Session:
 
     def _focus(self) -> tuple[list[float], float]:
         """Centre and radius of what moves on the stage, ignoring floor and walls."""
-        from pxr import Usd, UsdGeom
-
-        cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ["default", "render", "proxy"])
         low, high = [math.inf] * 3, [-math.inf] * 3
         for prim in self.stage.Traverse():
             if not self._is_dynamic(prim):
                 continue
-            box = cache.ComputeWorldBound(prim).ComputeAlignedRange()
-            if box.IsEmpty():
+            box = self._bounds(prim)
+            if box is None:
                 continue
-            low = [min(a, b) for a, b in zip(low, box.GetMin(), strict=True)]
-            high = [max(a, b) for a, b in zip(high, box.GetMax(), strict=True)]
+            low = [min(a, b) for a, b in zip(low, box["min"], strict=True)]
+            high = [max(a, b) for a, b in zip(high, box["max"], strict=True)]
         if not all(math.isfinite(v) for v in low + high):
             return [0.0, 0.0, 0.4], 1.0
         centre = [(a + b) / 2 for a, b in zip(low, high, strict=True)]
@@ -1233,6 +1279,26 @@ class Session:
 PASSIVE = {"status"}
 
 
+def _watch(beat: list[float], out_dir: Path, info: Path) -> None:
+    """Isaac's own update froze once in many runs (2026-12-26, cause unknown). Say where after
+    a minute; after five, give up and free the GPU instead of holding it for nothing."""
+    told = 0.0
+    while True:
+        time.sleep(5)
+        started = beat[0]
+        stuck = time.monotonic() - started
+        if stuck > 60 and told != started:
+            told = started
+            print(f"no sign of life for {stuck:.0f} s; every thread is at:", flush=True)
+            faulthandler.dump_traceback(all_threads=True)
+        if stuck > 300:
+            (out_dir / "error.txt").write_text(
+                "Isaac froze for five minutes and was ended. worker.log says where."
+            )
+            info.unlink(missing_ok=True)
+            os._exit(1)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dir", required=True)
@@ -1265,7 +1331,10 @@ def main() -> None:
         bridge.phase = "ready"
         active = time.monotonic()
         reason = "asked to stop"
+        beat = [time.monotonic()]
+        threading.Thread(target=_watch, args=(beat, out_dir, info), daemon=True).start()
         while not session.quit:
+            beat[0] = time.monotonic()
             if not app.is_running():
                 reason = "Isaac closed itself"
                 break

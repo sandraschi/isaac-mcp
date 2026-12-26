@@ -374,18 +374,17 @@ Rich in-chat cards for Prefab-capable MCP clients, registered from
 
 ### convert_urdf_to_usd
 
-**Description:** Pure-Python URDF to OpenUSD (`.usda`) converter computing full rest-pose Forward Kinematics (`xformOp:translate`, `xformOp:orient`), `PhysicsArticulationRootAPI`, `PhysicsRigidBodyAPI`, `PhysicsMassAPI`, `PhysicsCollisionAPI`, and `PhysicsDriveAPI` (`stiffness`/`damping`), automatically registering the resulting stage in `scenes/.depot/registry.json`.
+**Description:** Turns a URDF into a scene that runs: robot, floor and light. Joints with axes and limits, masses, centres of mass, inertia, shapes, colours and linked joints come from the URDF; motor stiffness is ours, since a URDF has none. STL files are looked for in `../meshes` beside the URDF, and a missing one is an error.
 
 **Inputs:**
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| urdf_path | str | Yes | Local path to `.urdf` file (e.g. `saschirob.urdf` or `nori_a3.urdf`) |
+| urdf_path | str | Yes | Local path to `.urdf` file |
 | name | str | Yes | Friendly scene name for the depot |
 
 **Examples:**
 ```python
-convert_urdf_to_usd("D:/Dev/repos/rust-saschirob-mcp/models/saschirob.urdf", "saschibot_sim")
-convert_urdf_to_usd("D:/Dev/repos/norirobotics-mcp/assets/nori_description/urdf/nori_a3.urdf", "nori_a3_sim")
+convert_urdf_to_usd("C:/robots/my_arm/urdf/my_arm.urdf", "my_arm")
 ```
 
 ---
@@ -765,7 +764,7 @@ Dict with success, robot, sent
 
 **Examples**
 
-robot_move({"left_elbow": -0.6, "lift_stage3": 0.2})
+robot_move({"left_elbow": -0.6, "lift_stage2": 0.2})
 
 #### `robot_drive`
 

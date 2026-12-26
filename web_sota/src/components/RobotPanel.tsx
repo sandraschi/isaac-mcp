@@ -174,6 +174,7 @@ export default function RobotPanel({
   const names = Object.keys(state.joints).filter(
     (n) =>
       state.joints[n].lower !== null &&
+      !state.joints[n].follows &&
       nice(n).toLowerCase().includes(filter.toLowerCase()),
   );
 

@@ -35,3 +35,6 @@ mcpb/src/
 # Fleet backup artifacts (BUG-097; see mcp-central-docs/standards/GIT_AND_GITHUB.md)
 *.bak.*
 web_sota/test-results/
+
+# Nori with her full CAD shapes, made locally by scripts/build_twins.py --cad
+scenes/nori_a3_cad.usda

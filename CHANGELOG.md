@@ -28,13 +28,24 @@
 - With somebody watching, everything ran at 0.57 of real speed. Physics now takes extra
   steps without drawing: 1.00 at 32 pictures a second with the robot at rest.
 
+- A driving robot ran in slow motion while watched, because every pose went through the stage.
+  Now 0.97 to 1.00 at 10 to 18 pictures a second, depending on what else the machine does.
+
+### Changed: the robot twins
+- Both twins are generated from pinned sources by scripts/build_twins.py, and CI compares.
+- Nori A3 follows Nori Robotics' v0.2.0 of 1 December 2026, the November hardware: new arm
+  lengths, shoulders, casters and sensor mounts, weighed masses (22.9 kg, was 18.3), centres
+  of mass and inertia from CAD, and her real shapes instead of boxes.
+- Saschibot follows robotcraft: wheels 17 cm further forward, casters 1.5 to 1.8 cm moved.
+- Linked joints are linked: saschibot's third lift stage, Nori's middle stage and her second
+  gripper fingers follow their partner and refuse commands of their own.
+- The URDF converter no longer drops centres of mass, inertia and linked joints, or draws a
+  5 cm cube for a shape it cannot find.
+
 ### Known
-- A robot that drives while watched still runs at about 0.85 of real speed, 11 pictures a
-  second. A moving robot costs far more per physics step than it should.
-- saschibot's URDF was changed on 2026-10-27 (wheels 17 cm further forward). The twin still
-  has the older layout.
-- Robots tip over on very large boxes (Nori stands on 10 m, falls on 15 m), so add_object
-  refuses anything over 10 m. The built-in floor has no such limit.
+- Saschibot has no centres of mass and only placeholder motor strengths in its source.
+- Isaac's own update froze once and never came back; 24 further rounds could not repeat it.
+  A watchdog now logs where after a minute and frees the GPU after five.
 
 ## [Unreleased] - 2026-12-24 (rebuild, slice 1b: first proven simulation on Isaac Sim 6.3)
 

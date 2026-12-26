@@ -40,6 +40,8 @@ ignore = ["E501"]
 # not server-runtime logging (see BUG-017 scoping).
 "src/isaac_mcp/_sim_runner.py" = ["T20"]
 "src/isaac_mcp/session/worker.py" = ["T20"]
+"scripts/build_twins.py" = ["T20"]
+"scripts/slim_parts.py" = ["T20"]
 "tests/**" = ["T20"]
 # pipeline/ holds standalone command-line reference scripts: printing is their output,
 # and Isaac's SimulationApp must be created before the other imports.

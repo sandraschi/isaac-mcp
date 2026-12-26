@@ -156,6 +156,7 @@ def test_robot_moves_refuses_and_drives(isaac):
 
     assert "Outside the joint limits" in refused("robot_move", joints={"left_elbow": 9})
     assert "Unknown joints" in refused("robot_move", joints={"tail": 1})
+    assert "lift_stage3 follows lift_stage2" in refused("robot_move", joints={"lift_stage3": 0.1})
     assert "No robot" in refused("robot_state", robot="Marvin")
     after = ask("robot_state")["joints"]["left_elbow"]
     assert after["target"] == pytest.approx(-0.6, abs=1e-4), "a refused command changed the target"
@@ -174,6 +175,16 @@ def test_robot_moves_refuses_and_drives(isaac):
     ask("play")
     ask("robot_stop")
     ask("step", steps=60)
+    top = ask("prim_info", path="/World/Saschibot/head")["size"]["max"][2]
+    ask("robot_move", joints={"lift_stage2": 0.3})
+    ask("step", steps=180)
+    lifted = ask("robot_state")["joints"]
+    assert lifted["lift_stage3"]["position"] == pytest.approx(
+        2 * lifted["lift_stage2"]["position"], abs=0.005
+    )
+    rose = ask("prim_info", path="/World/Saschibot/head")["size"]["max"][2] - top
+    print("lift_stage2 up to", lifted["lift_stage2"]["position"], "head rose", round(rose, 3))
+    assert rose == pytest.approx(0.25, abs=0.02), "sizes must follow the moving robot"
     halted = ask("robot_state")
     assert abs(halted["joints"]["wheel_L_spin"]["velocity"]) < 0.05
     assert halted["joints"]["left_elbow"]["position"] == pytest.approx(-0.6, abs=0.03)
@@ -337,7 +348,6 @@ def test_nvidia_library_robot_can_be_added_and_moved(isaac):
     keep("franka.jpg", ask("frame")["blob"])
 
 
-@pytest.mark.xfail(reason="0.85 x real time while driving, 1.00 at rest (2026-12-26)", strict=False)
 def test_watching_does_not_slow_the_robot_down(isaac):
     import csv
 

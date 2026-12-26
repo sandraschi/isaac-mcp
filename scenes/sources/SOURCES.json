@@ -1,0 +1,24 @@
+{
+  "nori_a3_sim": {
+    "file": "nori_a3.urdf",
+    "sha256": "8150c8b98b97787647a1b65a6b4fd46fe23c43f9bb51b90bca08a508e5bd8dd0",
+    "repo": "https://github.com/Nori-Robotics/nori_description",
+    "version": "v0.2.0",
+    "commit": "b00c80ba353810bae952fef4ae28eb86ca8b72ca",
+    "date": "2026-12-01",
+    "licence": "CC BY-NC-SA 4.0, Copyright 2026 Nori Robotics Inc.",
+    "how": "urdf/nori.urdf.xacro unfolded with xacro; nothing else changed",
+    "trust": "The maker's own model of the November 2026 hardware. Joints and limits verified on hardware, except 5 extra degrees on shoulder roll and elbow. Masses weighed (22.9 kg in total). Centres of mass and inertia from CAD. Collision shapes deliberately coarse; head, neck and torso have none."
+  },
+  "saschibot_sim": {
+    "file": "saschirob.urdf",
+    "sha256": "94252af1395e3316a05d578658b56967c777efeef12af447d0fb5346afb1719c",
+    "repo": "https://github.com/sandraschi/robotcraft",
+    "version": "assets/saschibot",
+    "commit": "ddb15dda4b417afb629c089d62d5a0ed27bacd41",
+    "date": "2026-12-24",
+    "licence": "same as robotcraft",
+    "how": "copied unchanged",
+    "trust": "A design, not a robot: nothing of it is built. Dimensions come from generate_models.py. Masses are planned values, centres of mass are missing (zero), every motor effort is the placeholder 100."
+  }
+}

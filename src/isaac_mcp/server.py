@@ -1229,17 +1229,21 @@ except Exception as prefab_exc:
     }
 )
 def convert_urdf_to_usd(urdf_path: str, name: str) -> dict:
-    """Convert a URDF file into a simulation-ready OpenUSD (.usda) stage with full FK and PhysX/Newton schemas, and register it in the depot.
+    """Turn a URDF into a scene that runs: robot, floor and light, registered in the depot.
 
-    urdf_path: path to .urdf file (e.g. saschirob.urdf or nori_a3.urdf)
+    Taken from the URDF: joints with axes and limits, masses, centres of mass, inertia, shapes,
+    colours and joints that follow another joint. A URDF has no motor stiffness; that is ours.
+    Mesh files (STL) are looked for in ../meshes beside the URDF; a missing one is an error.
+
+    urdf_path: path to a .urdf file
     name: friendly scene name for the depot
 
     ## Return Format
-    Dict with success, name, path, size_kb, links, joints
+    Dict with success, name, path, size_kb, links, joints, motors, followers, mass_kg
 
     ## Examples
     ```python
-    convert_urdf_to_usd("D:/Dev/repos/rust-saschirob-mcp/models/saschirob.urdf", "saschibot_sim")
+    convert_urdf_to_usd("C:/robots/my_arm/urdf/my_arm.urdf", "my_arm")
     ```
     """
     from isaac_mcp.robotics_pipeline import convert_urdf_to_usda

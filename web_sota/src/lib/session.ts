@@ -29,6 +29,8 @@ export interface Joint {
   lower: number | null;
   upper: number | null;
   unit: "rad" | "m";
+  /** The joint this one is geared to; it takes no commands of its own. */
+  follows: string | null;
 }
 
 export interface RobotState {

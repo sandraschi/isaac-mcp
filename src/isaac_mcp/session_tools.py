@@ -465,7 +465,7 @@ def register(mcp) -> None:  # noqa: C901 - one flat list of tools
         Dict with success, robot, sent
 
         ## Examples
-        robot_move({"left_elbow": -0.6, "lift_stage3": 0.2})
+        robot_move({"left_elbow": -0.6, "lift_stage2": 0.2})
         """
         return ask("robot_move", "Sent to {robot}.", robot=robot, joints=joints)
 
